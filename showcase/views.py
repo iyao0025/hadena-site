@@ -535,15 +535,15 @@ SOFTWARE_PRODUCTS = [
 EQUIPMENT_FAQS = [
     {
         "question": "Quels sont les délais de livraison pour les matériels informatiques à Abidjan ?",
-        "answer": "Pour les équipements en stock (ordinateurs portables, postes de travail, switches standards, périphériques), la livraison intervient sous 24 à 48 heures ouvrées sur toute la région d'Abidjan. Pour les serveurs configurés sur mesure ou les baies spécifiques, le délai moyen est communiqué dès l'émission de la facture proforma.",
+        "answer": "Pour les équipements en stock (ordinateurs portables, postes de travail, switches standards, périphériques), la livraison intervient sous 24 à 48 heures ouvrées sur toute la région d'Abidjan. Pour les serveurs configurés sur mesure, le délai exact est précisé sur la fiche produit et confirmé dès validation de votre commande.",
     },
     {
-        "question": "Délivrez-vous des factures proforma pour validation budgétaire ?",
-        "answer": "Absolument. Nous émettons des factures proforma complètes, détaillées et chiffrées sous 48 heures ouvrées maximum, conformes aux exigences administratives et comptables des entreprises et institutions en Côte d'Ivoire.",
+        "question": "Comment passer commande et quels modes de paiement acceptez-vous ?",
+        "answer": "Ajoutez vos équipements et licences directement au panier, puis validez votre commande en une seule étape (paiement à la livraison en espèces ou chèque certifié, virement bancaire, ou Paiement Mobile Money : Wave, MTN, Orange, Moov). Vous pouvez commander en invité et créer votre espace client juste après pour suivre votre livraison.",
     },
     {
         "question": "L'installation et la configuration sur site sont-elles incluses ?",
-        "answer": "Oui, selon vos besoins. Nos ingénieurs peuvent livrer vos équipements prêts à l'emploi (mastering des postes, jonction au domaine Active Directory, paramétrage des réseaux et des droits d'accès) et assurer l'installation physique dans vos locaux à Abidjan.",
+        "answer": "Oui, selon vos besoins. Indiquez simplement vos contraintes lors de la validation de commande : nos ingénieurs peuvent livrer vos équipements prêts à l'emploi (mastering des postes, jonction au domaine Active Directory, paramétrage des réseaux) dans vos locaux à Abidjan.",
     },
     {
         "question": "Comment fonctionnent la garantie constructeur et le service après-vente (SAV) ?",
@@ -553,18 +553,96 @@ EQUIPMENT_FAQS = [
 
 
 class ProductsView(View):
-    """Page Produits : Matériels et Logiciels professionnels."""
+    """Page Matériels & Logiciels unifiée : Store Hadena avec commande directe et pagination."""
+
+    PRODUCTS_PER_PAGE = 12
 
     def get(self, request):
-        form = ContactForm(initial={"service": "sur_mesure"})
+        from django.core.paginator import Paginator
+        from django.db.models import Count, Q
+
+        from store.models import Category, Product
+
+        categories = (
+            Category.objects.filter(is_active=True)
+            .annotate(active_products_count=Count("products", filter=Q(products__is_active=True)))
+            .order_by("order", "name")
+        )
+
+        products_qs = Product.objects.filter(is_active=True, category__is_active=True).select_related("category")
+
+        selected_category = request.GET.get("categorie", "").strip()
+        selected_brand = request.GET.get("marque", "").strip()
+        selected_stock = request.GET.get("dispo", "").strip()
+        search_query = request.GET.get("q", "").strip()
+        sort_by = request.GET.get("tri", "featured").strip()
+        show_all = request.GET.get("voir", "").strip() == "tout"
+
+        if selected_category:
+            products_qs = products_qs.filter(category__slug=selected_category)
+        if selected_brand:
+            products_qs = products_qs.filter(brand__iexact=selected_brand)
+        if selected_stock in {"in_stock", "on_order"}:
+            products_qs = products_qs.filter(stock_status=selected_stock)
+        if search_query:
+            products_qs = products_qs.filter(
+                Q(name__icontains=search_query)
+                | Q(sku__icontains=search_query)
+                | Q(brand__icontains=search_query)
+                | Q(short_desc__icontains=search_query)
+                | Q(technical_specs__icontains=search_query)
+            )
+
+        if sort_by == "price_asc":
+            products_qs = products_qs.order_by("price", "name")
+        elif sort_by == "price_desc":
+            products_qs = products_qs.order_by("-price", "name")
+        elif sort_by == "newest":
+            products_qs = products_qs.order_by("-created_at")
+        else:
+            products_qs = products_qs.order_by("-is_featured", "category__order", "name")
+
+        total_results = products_qs.count()
+        page_obj = None
+        if show_all:
+            products_list = products_qs
+        else:
+            paginator = Paginator(products_qs, self.PRODUCTS_PER_PAGE)
+            page_obj = paginator.get_page(request.GET.get("page"))
+            products_list = page_obj.object_list
+
+        # Conserver les filtres actifs pour les liens de pagination / Voir tout
+        filter_params = request.GET.copy()
+        filter_params.pop("page", None)
+        filter_params.pop("voir", None)
+        base_query = filter_params.urlencode()
+
+        brands = (
+            Product.objects.filter(is_active=True)
+            .values_list("brand", flat=True)
+            .distinct()
+            .order_by("brand")
+        )
+
         context = {
-            "hardware_products": HARDWARE_PRODUCTS,
-            "software_products": SOFTWARE_PRODUCTS,
+            "categories": categories,
+            "products": products_list,
+            "page_obj": page_obj,
+            "show_all": show_all,
+            "is_paginated": bool(page_obj and page_obj.has_other_pages()),
+            "base_query": base_query,
+            "per_page": self.PRODUCTS_PER_PAGE,
+            "brands": brands,
+            "selected_category": selected_category,
+            "selected_brand": selected_brand,
+            "selected_stock": selected_stock,
+            "search_query": search_query,
+            "sort_by": sort_by,
+            "total_results": total_results,
             "equipment_faqs": EQUIPMENT_FAQS,
             "references": CLIENT_REFERENCES,
-            "form": form,
-            "page_title": "Matériels & Logiciels informatiques | Hadena Limited",
-            "meta_description": "Fourniture, conseil et installation d'ordinateurs, serveurs, routeurs, licences cloud et progiciels à Abidjan.",
+            "page_title": "Matériels & Logiciels informatiques — Hadena Store | Hadena Limited",
+            "meta_description": "Commandez en ligne vos ordinateurs professionnels, serveurs, équipements réseaux, onduleurs et licences Microsoft 365 à Abidjan.",
         }
         return render(request, "showcase/products.html", context)
 

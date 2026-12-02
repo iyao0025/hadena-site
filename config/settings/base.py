@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.sitemaps",
     "showcase.apps.ShowcaseConfig",
+    "store.apps.StoreConfig",
 ]
 
 MIDDLEWARE = [
@@ -68,6 +69,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "showcase.context_processors.site_settings",
+                "store.context_processors.cart_context",
             ],
         },
     },

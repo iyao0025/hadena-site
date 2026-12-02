@@ -1,0 +1,22 @@
+{% load store_filters %}
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family: Arial, sans-serif; color: #1e293b; background-color: #f8fafc; padding: 24px;">
+  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+    <h2 style="color: #304B9B; margin-top: 0;">Nouvelle {{ order.get_order_type_display }} — {{ order.order_number }}</h2>
+    <p><strong>Client :</strong> {{ order.full_name }} ({{ order.company_name|default:"Particulier / Non précisé" }})</p>
+    <p><strong>E-mail :</strong> {{ order.email }} | <strong>Tél :</strong> {{ order.phone }}</p>
+    <p><strong>Livraison :</strong> {{ order.shipping_address }}</p>
+    <p><strong>Mode de règlement :</strong> {{ order.get_payment_method_display }}</p>
+    <p><strong>Total :</strong> {{ order.total_amount|fcfa }}</p>
+    <ul>
+      {% for item in items %}
+        <li>{{ item.quantity }}x {{ item.product_name }} ({{ item.sku }}) — {{ item.subtotal|fcfa }}</li>
+      {% endfor %}
+    </ul>
+    {% if order.customer_notes %}
+      <p><strong>Notes client :</strong> {{ order.customer_notes }}</p>
+    {% endif %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% load static store_filters %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<!-- HERO ESPACE CLIENT -->
+<section class="bg-gradient-to-r from-[#0B1A3B] to-[#162D63] text-white py-10 sm:py-14">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-sky-300">Espace Client</span>
+      <h1 class="text-2xl sm:text-3xl font-black text-white mt-1">
+        Bonjour, {{ request.user.get_full_name|default:request.user.email }}
+      </h1>
+      <p class="text-xs sm:text-sm text-sky-100/80 mt-1">
+        {% if profile.company_name %}{{ profile.company_name }} &bull; {% endif %}{{ request.user.email }}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <a href="{% url 'showcase:products' %}" class="btn btn-sm h-10 px-4 rounded-xl btn-primary text-white font-bold">
+        Nouvelle commande
+      </a>
+      <form method="post" action="{% url 'store:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm h-10 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold cursor-pointer">
+          Déconnexion
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="bg-slate-50 py-10 sm:py-14">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+    <!-- KPIs -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs">
+        <span class="text-xs font-bold text-slate-500 uppercase">Total Commandes</span>
+        <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">{{ stats.total_orders }}</p>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs">
+        <span class="text-xs font-bold text-slate-500 uppercase">Commandes en cours</span>
+        <p class="text-2xl sm:text-3xl font-black text-primary mt-1">{{ stats.active_orders_count }}</p>
+      </div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs">
+        <span class="text-xs font-bold text-slate-500 uppercase">Volume cumulé</span>
+        <p class="text-xl sm:text-2xl font-black text-emerald-700 mt-1">{{ stats.total_spent|fcfa }}</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- HISTORIQUE DES COMMANDES (8 cols) -->
+      <div class="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm">
+        <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+          <h2 class="text-lg font-black text-slate-900">Historique de mes Commandes</h2>
+          <span class="text-xs font-bold text-slate-500">{{ orders|length }} commande(s)</span>
+        </div>
+
+        {% if orders %}
+          <div class="space-y-4">
+            {% for order in orders %}
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:border-primary/40 transition-all">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/70">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-sm font-black text-slate-900">{{ order.order_number }}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ order.status_badge_class }}">
+                      {{ order.get_status_display }}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-white border border-slate-200 text-slate-600">
+                      {{ order.get_order_type_display }}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">
+                    Émis le {{ order.created_at|date:"d/m/Y à H:i" }} &bull; {{ order.items.count }} ligne(s)
+                  </p>
+                </div>
+
+                <div class="sm:text-right">
+                  <span class="text-lg font-black text-primary">{{ order.total_amount|fcfa }}</span>
+                </div>
+              </div>
+
+              <div class="pt-3 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-xs text-slate-600 truncate max-w-md">
+                  {% for item in order.items.all %}
+                    {{ item.quantity }}x {{ item.product_name }}{% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                </p>
+
+                <div class="flex items-center gap-2">
+                  <a href="{% url 'store:order_proforma' order.order_number %}" target="_blank" class="btn btn-xs h-8 px-3 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold">
+                    Bon de Commande PDF
+                  </a>
+                  <a href="{% url 'store:order_detail' order.order_number %}" class="btn btn-xs h-8 px-3 rounded-lg btn-primary text-white font-bold">
+                    Suivi détaillé &rarr;
+                  </a>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-12">
+            <h3 class="text-base font-bold text-slate-800 mb-2">Aucune commande enregistrée pour le moment</h3>
+            <p class="text-xs text-slate-500 mb-6">Découvrez notre catalogue de matériels et licences pour passer votre première commande.</p>
+            <a href="{% url 'showcase:products' %}" class="btn btn-primary btn-sm text-white font-bold rounded-xl px-5">Explorer le catalogue</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- PROFIL B2B (4 cols) -->
+      <aside class="lg:col-span-4 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-sm">
+        <h2 class="text-base font-black text-slate-900 pb-3 mb-4 border-b border-slate-100">
+          Coordonnées Entreprise
+        </h2>
+        <form method="post" action="{% url 'store:customer_dashboard' %}" class="space-y-3.5">
+          {% csrf_token %}
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">{{ profile_form.full_name.label }}</label>
+            {{ profile_form.full_name }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Société</label>
+            {{ profile_form.company_name }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Téléphone</label>
+            {{ profile_form.phone }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">RCCM / NCC (Facturation)</label>
+            {{ profile_form.rccm }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Adresse livraison par défaut</label>
+            {{ profile_form.default_shipping_address }}
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-full h-10 rounded-xl text-white font-bold">
+            Mettre à jour mes coordonnées
+          </button>
+        </form>
+      </aside>
+
+    </div>
+
+  </div>
+</section>
+{% endblock %}

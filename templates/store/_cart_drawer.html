@@ -1,0 +1,276 @@
+{% load static store_filters %}
+<!-- Partial : Tiroir Panier Latéral Hadena Store (AJAX) -->
+<div id="hadena-cart-overlay"
+     onclick="window.HadenaCart.close()"
+     class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 transition-opacity duration-300 opacity-0"
+     aria-hidden="true"></div>
+
+<aside id="hadena-cart-drawer"
+       role="dialog"
+       aria-modal="true"
+       aria-label="Panier Hadena Store"
+       class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-slate-200 z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+
+  <!-- En-tête du Tiroir -->
+  <div class="px-6 py-5 bg-[#0B1A3B] text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center border border-sky-400/30">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-base font-extrabold tracking-tight text-white">Votre Sélection Store</h2>
+        <p class="text-xs text-sky-200/80"><span id="drawer-cart-count">{{ store_cart_count }}</span> article(s) sélectionné(s)</p>
+      </div>
+    </div>
+
+    <button type="button"
+            onclick="window.HadenaCart.close()"
+            class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Fermer le panier">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Corps : Liste des articles -->
+  <div id="drawer-cart-body" class="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/70">
+    {% if store_cart_items %}
+      {% for item in store_cart_items %}
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex gap-3.5 items-start">
+        <div class="w-14 h-14 rounded-xl bg-slate-100 text-primary flex items-center justify-center shrink-0 overflow-hidden border border-slate-200">
+          {% if item.product.image %}
+            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+          {% else %}
+            {% include "store/_product_icon.html" with icon_name=item.product.category.icon_name size_class="w-7 h-7" %}
+          {% endif %}
+        </div>
+        <div class="flex-1 min-w-0">
+          <a href="{{ item.product.get_absolute_url }}" class="text-xs font-bold text-slate-900 hover:text-primary line-clamp-2 leading-snug">
+            {{ item.product.name }}
+          </a>
+          <p class="text-[11px] text-slate-500 mt-0.5">{{ item.product.brand }} &bull; {{ item.product.sku }}</p>
+          <div class="mt-2.5 flex items-center justify-between gap-2">
+            <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
+              <button type="button" onclick="window.HadenaCart.update({{ item.product.id }}, {{ item.quantity|add:'-1' }})" class="px-2 py-1 text-xs font-bold text-slate-600 hover:text-primary cursor-pointer">-</button>
+              <span class="px-2.5 py-1 text-xs font-bold text-slate-900">{{ item.quantity }}</span>
+              <button type="button" onclick="window.HadenaCart.update({{ item.product.id }}, {{ item.quantity|add:'1' }})" class="px-2 py-1 text-xs font-bold text-slate-600 hover:text-primary cursor-pointer">+</button>
+            </div>
+            <span class="text-xs font-extrabold text-primary">{{ item.total_price_formatted }}</span>
+          </div>
+        </div>
+        <button type="button" onclick="window.HadenaCart.remove({{ item.product.id }})" class="text-slate-400 hover:text-rose-600 p-1 cursor-pointer" aria-label="Retirer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+          </svg>
+        </button>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4">
+        <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/>
+          </svg>
+        </div>
+        <h3 class="text-sm font-bold text-slate-800 mb-1">Votre panier est vide</h3>
+        <p class="text-xs text-slate-500 max-w-xs mb-6">Parcourez notre catalogue de matériels et licences pour passer votre commande en ligne.</p>
+        <a href="{% url 'showcase:products' %}" onclick="window.HadenaCart.close()" class="btn btn-primary btn-sm text-white font-bold rounded-xl px-5">
+          Découvrir le catalogue
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Pied du tiroir : Total & CTA Checkout -->
+  <div id="drawer-cart-footer" class="p-5 bg-white border-t border-slate-200 space-y-3 shrink-0 {% if not store_cart_items %}hidden{% endif %}">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total commande</span>
+      <span id="drawer-cart-total" class="text-lg font-black text-slate-900">{{ store_cart_total_formatted }}</span>
+    </div>
+    <div class="grid grid-cols-1 gap-2 pt-1">
+      <a href="{% url 'store:checkout' %}" class="btn btn-primary w-full text-white font-bold rounded-xl shadow-md shadow-primary/25 hover:shadow-lg">
+        Passer la commande
+        <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<!-- Toast de notification ajout panier -->
+<div id="store-cart-toast"
+     role="status"
+     aria-live="polite"
+     class="hidden fixed bottom-20 sm:bottom-8 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl border border-slate-700 z-50 items-center gap-2 transition-all duration-300 opacity-0 translate-y-2 pointer-events-none">
+  <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/>
+  </svg>
+  <span id="store-cart-toast-text">Article ajouté au panier</span>
+</div>
+
+<script>
+  window.HadenaCart = (function () {
+    function getCsrfToken() {
+      var meta = document.querySelector('meta[name="csrf-token"]');
+      if (meta) return meta.getAttribute('content');
+      var input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+      return input ? input.value : '';
+    }
+
+    function escapeHtml(str) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(str || ''));
+      return div.innerHTML;
+    }
+
+    function open() {
+      var overlay = document.getElementById('hadena-cart-overlay');
+      var drawer = document.getElementById('hadena-cart-drawer');
+      if (!overlay || !drawer) return;
+      overlay.classList.remove('hidden');
+      void overlay.offsetWidth;
+      overlay.classList.remove('opacity-0');
+      overlay.classList.add('opacity-100');
+      drawer.classList.remove('translate-x-full');
+      drawer.classList.add('translate-x-0');
+    }
+
+    function close() {
+      var overlay = document.getElementById('hadena-cart-overlay');
+      var drawer = document.getElementById('hadena-cart-drawer');
+      if (!overlay || !drawer) return;
+      overlay.classList.remove('opacity-100');
+      overlay.classList.add('opacity-0');
+      drawer.classList.remove('translate-x-0');
+      drawer.classList.add('translate-x-full');
+      setTimeout(function () {
+        overlay.classList.add('hidden');
+      }, 300);
+    }
+
+    function showToast(msg) {
+      var toast = document.getElementById('store-cart-toast');
+      var textEl = document.getElementById('store-cart-toast-text');
+      if (!toast || !textEl) return;
+      textEl.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      void toast.offsetWidth;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(function () {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(function () {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 300);
+      }, 2200);
+    }
+
+    function render(data) {
+      document.querySelectorAll('[data-cart-badge]').forEach(function (badge) {
+        badge.textContent = data.count;
+        if (data.count > 0) {
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
+
+      var drawerCount = document.getElementById('drawer-cart-count');
+      if (drawerCount) drawerCount.textContent = data.count;
+
+      var drawerTotal = document.getElementById('drawer-cart-total');
+      if (drawerTotal) drawerTotal.textContent = data.total_formatted;
+
+      var footer = document.getElementById('drawer-cart-footer');
+      var body = document.getElementById('drawer-cart-body');
+      if (!body) return;
+
+      if (!data.items || data.items.length === 0) {
+        if (footer) footer.classList.add('hidden');
+        body.innerHTML =
+          '<div class="h-full flex flex-col items-center justify-center text-center py-12 px-4">' +
+            '<div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">' +
+              '<svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>' +
+            '</div>' +
+            '<h3 class="text-sm font-bold text-slate-800 mb-1">Votre panier est vide</h3>' +
+            '<p class="text-xs text-slate-500 max-w-xs mb-6">Parcourez notre catalogue de matériels et licences pour passer votre commande en ligne.</p>' +
+            '<a href="{% url "showcase:products" %}" onclick="window.HadenaCart.close()" class="btn btn-primary btn-sm text-white font-bold rounded-xl px-5">Découvrir le catalogue</a>' +
+          '</div>';
+        return;
+      }
+
+      if (footer) footer.classList.remove('hidden');
+      body.innerHTML = data.items.map(function (item) {
+        var thumb = item.image_url
+          ? '<img src="' + escapeHtml(item.image_url) + '" alt="' + escapeHtml(item.name) + '" class="w-full h-full object-cover">'
+          : '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/></svg>';
+        return (
+          '<div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex gap-3.5 items-start">' +
+            '<div class="w-14 h-14 rounded-xl bg-slate-100 text-primary flex items-center justify-center shrink-0 overflow-hidden border border-slate-200">' + thumb + '</div>' +
+            '<div class="flex-1 min-w-0">' +
+              '<a href="' + escapeHtml(item.url) + '" class="text-xs font-bold text-slate-900 hover:text-primary line-clamp-2 leading-snug">' + escapeHtml(item.name) + '</a>' +
+              '<p class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(item.brand) + ' &bull; ' + escapeHtml(item.sku) + '</p>' +
+              '<div class="mt-2.5 flex items-center justify-between gap-2">' +
+                '<div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">' +
+                  '<button type="button" onclick="window.HadenaCart.update(' + item.id + ', ' + (item.quantity - 1) + ')" class="px-2 py-1 text-xs font-bold text-slate-600 hover:text-primary cursor-pointer">-</button>' +
+                  '<span class="px-2.5 py-1 text-xs font-bold text-slate-900">' + item.quantity + '</span>' +
+                  '<button type="button" onclick="window.HadenaCart.update(' + item.id + ', ' + (item.quantity + 1) + ')" class="px-2 py-1 text-xs font-bold text-slate-600 hover:text-primary cursor-pointer">+</button>' +
+                '</div>' +
+                '<span class="text-xs font-extrabold text-primary">' + escapeHtml(item.total_price_formatted) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" onclick="window.HadenaCart.remove(' + item.id + ')" class="text-slate-400 hover:text-rose-600 p-1 cursor-pointer" aria-label="Retirer">' +
+              '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/></svg>' +
+            '</button>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function postAction(url, bodyParams, openDrawerAfter) {
+      var body = new URLSearchParams(bodyParams || {});
+      return fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': getCsrfToken(),
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: body.toString()
+      })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.status === 'ok') {
+          render(data);
+          if (data.message) showToast(data.message);
+          if (openDrawerAfter) open();
+        } else if (data.message) {
+          showToast(data.message);
+        }
+        return data;
+      })
+      .catch(function () {});
+    }
+
+    return {
+      open: open,
+      close: close,
+      add: function (productId, qty) {
+        return postAction('/store/panier/ajouter/' + productId + '/', { quantity: qty || 1 }, true);
+      },
+      update: function (productId, qty) {
+        return postAction('/store/panier/modifier/' + productId + '/', { quantity: qty }, false);
+      },
+      remove: function (productId) {
+        return postAction('/store/panier/supprimer/' + productId + '/', {}, false);
+      }
+    };
+  })();
+</script>

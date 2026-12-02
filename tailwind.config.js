@@ -3,6 +3,7 @@ module.exports = {
   content: [
     "./templates/**/*.html",
     "./showcase/**/*.py",
+    "./store/**/*.py",
     "./static/**/*.js"
   ],
   theme: {

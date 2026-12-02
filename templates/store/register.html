@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<section class="bg-slate-50 py-14 sm:py-20">
+  <div class="max-w-lg mx-auto px-4">
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-lg">
+      <div class="text-center mb-6">
+        <span class="inline-block text-xs font-bold uppercase tracking-widest text-primary bg-sky-50 px-3 py-1 rounded-full border border-sky-100 mb-3">
+          Nouveau Compte
+        </span>
+        <h1 class="text-2xl font-black text-slate-900">Créer votre Espace Client</h1>
+        <p class="text-xs text-slate-500 mt-1">Retrouvez toutes vos commandes et suivez vos livraisons en un seul endroit.</p>
+      </div>
+
+      <form method="post" action="{% url 'store:register' %}" class="space-y-4">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+            {{ form.non_field_errors.0 }}
+          </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.full_name.label }}</label>
+            {{ form.full_name }}
+            {% if form.full_name.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.full_name.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.company_name.label }}</label>
+            {{ form.company_name }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.email.label }}</label>
+            {{ form.email }}
+            {% if form.email.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.phone.label }}</label>
+            {{ form.phone }}
+            {% if form.phone.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.phone.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.password.label }}</label>
+            {{ form.password }}
+            {% if form.password.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.password.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.password_confirm.label }}</label>
+            {{ form.password_confirm }}
+            {% if form.password_confirm.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.password_confirm.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full h-11 rounded-xl text-white font-bold shadow-md shadow-primary/25 mt-2">
+          Créer mon Espace Client
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t border-slate-100 text-center text-xs text-slate-600">
+        Déjà enregistré ?
+        <a href="{% url 'store:login' %}" class="text-primary font-bold hover:underline ml-1">Me connecter</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

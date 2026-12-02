@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load static store_filters %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block meta_description %}{{ meta_description }}{% endblock %}
+
+{% block content %}
+<section class="bg-slate-50 py-10 sm:py-14">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Fil d'Ariane -->
+    <nav aria-label="Fil d'Ariane" class="mb-6">
+      <ol class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+        <li><a href="{% url 'showcase:home' %}" class="hover:text-primary">Accueil</a></li>
+        <li>/</li>
+        <li><a href="{% url 'showcase:products' %}" class="hover:text-primary">Matériels &amp; Logiciels</a></li>
+        <li>/</li>
+        <li><a href="{% url 'showcase:products' %}?categorie={{ product.category.slug }}" class="hover:text-primary">{{ product.category.name }}</a></li>
+        <li>/</li>
+        <li class="text-slate-900 truncate max-w-xs">{{ product.name }}</li>
+      </ol>
+    </nav>
+
+    <!-- Bloc principal Fiche Produit -->
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden mb-12">
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+
+        <!-- Visuel gauche -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-slate-100 to-slate-50 p-8 sm:p-12 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200 relative min-h-[320px]">
+          {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="max-h-80 w-auto object-contain">
+          {% else %}
+            <div class="text-primary/85 flex flex-col items-center">
+              {% include "store/_product_icon.html" with icon_name=product.category.icon_name size_class="w-28 h-28" %}
+              <span class="mt-4 text-xs font-bold uppercase tracking-widest text-slate-400">{{ product.brand }}</span>
+            </div>
+          {% endif %}
+
+          <div class="absolute top-4 left-4 flex gap-2">
+            <span class="px-3 py-1 rounded-xl bg-white text-slate-900 text-xs font-extrabold border border-slate-200 shadow-2xs">
+              {{ product.brand }}
+            </span>
+            {% if product.has_promo %}
+              <span class="px-3 py-1 rounded-xl bg-rose-600 text-white text-xs font-extrabold">
+                -{{ product.discount_percent }}%
+              </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Informations & Actions droite -->
+        <div class="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-primary bg-sky-50 px-3 py-1 rounded-full border border-sky-100">
+                {{ product.category.name }}
+              </span>
+              <span class="text-xs font-mono text-slate-500">Réf. SKU : <strong class="text-slate-800">{{ product.sku }}</strong></span>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight mb-4">
+              {{ product.name }}
+            </h1>
+
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
+              {{ product.short_desc }}
+            </p>
+
+            <!-- Prix & Disponibilité -->
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200/80 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">Prix unitaire</span>
+                <div class="flex items-baseline gap-3">
+                  <span class="text-3xl font-black text-slate-900">{{ product.effective_price|fcfa }}</span>
+                  {% if product.has_promo %}
+                    <span class="text-sm text-slate-400 line-through">{{ product.price|fcfa }}</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="space-y-1 text-xs">
+                <div>
+                  {% if product.stock_status == 'in_stock' %}
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">
+                      En stock immédiat
+                    </span>
+                  {% elif product.stock_status == 'on_order' %}
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold">
+                      Sur commande
+                    </span>
+                  {% else %}
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-slate-200 text-slate-700 font-bold">
+                      Rupture temporaire
+                    </span>
+                  {% endif %}
+                </div>
+                <p class="text-slate-600 font-medium">Délai : {{ product.delivery_delay }}</p>
+              </div>
+            </div>
+
+            <!-- Ajout au panier avec quantité -->
+            {% if product.stock_status != 'out_of_stock' %}
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-6">
+              <div class="flex items-center justify-between sm:justify-start rounded-xl border border-slate-300 bg-white px-2 h-12">
+                <span class="text-xs font-bold text-slate-500 px-2">Qté :</span>
+                <button type="button" onclick="adjustProductQty(-1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">-</button>
+                <input id="product-detail-qty" type="number" min="1" max="99" value="1" class="w-12 text-center font-bold text-slate-900 focus:outline-hidden bg-transparent text-sm">
+                <button type="button" onclick="adjustProductQty(1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 font-bold text-slate-700 cursor-pointer">+</button>
+              </div>
+
+              <button type="button"
+                      onclick="window.HadenaCart.add({{ product.id }}, document.getElementById('product-detail-qty').value)"
+                      class="btn btn-primary h-12 px-6 rounded-xl text-white font-bold shadow-md shadow-primary/25 hover:shadow-lg flex-1 cursor-pointer">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>
+                Ajouter au panier
+              </button>
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Garanties -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-5 border-t border-slate-100 text-xs text-slate-600">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+              <span>{{ product.warranty }}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z"/></svg>
+              <span>Installation & configuration disponibles sur devis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fiche technique détaillée -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs mb-12">
+      <h2 class="text-xl font-black text-slate-900 mb-6 pb-3 border-b border-slate-100">
+        Spécifications Techniques Détaillées
+      </h2>
+      <div class="divide-y divide-slate-100">
+        {% for label, value in product.specs_list %}
+        <div class="py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+          <div class="font-bold text-slate-700">{{ label }}</div>
+          <div class="sm:col-span-2 text-slate-600">{{ value }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Produits similaires -->
+    {% if related_products %}
+    <div>
+      <h2 class="text-xl font-black text-slate-900 mb-6">Équipements complémentaires ({{ product.category.name }})</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {% for rel in related_products %}
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-2xs flex flex-col justify-between">
+          <div>
+            <span class="text-[11px] font-bold text-primary uppercase">{{ rel.brand }}</span>
+            <h3 class="text-sm font-extrabold text-slate-900 mt-1 mb-2">
+              <a href="{{ rel.get_absolute_url }}" class="hover:text-primary">{{ rel.name }}</a>
+            </h3>
+            <p class="text-xs text-slate-500 line-clamp-2 mb-4">{{ rel.short_desc }}</p>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            <span class="text-sm font-black text-slate-900">{{ rel.effective_price|fcfa }}</span>
+            <a href="{{ rel.get_absolute_url }}" class="text-xs font-bold text-primary hover:underline">Voir fiche &rarr;</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</section>
+
+<script>
+  function adjustProductQty(delta) {
+    var input = document.getElementById('product-detail-qty');
+    if (!input) return;
+    var val = parseInt(input.value || '1', 10) + delta;
+    if (isNaN(val) || val < 1) val = 1;
+    if (val > 99) val = 99;
+    input.value = val;
+  }
+</script>
+{% endblock %}

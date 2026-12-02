@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load static store_filters %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<section class="bg-slate-50 py-10 sm:py-14">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <a href="{% url 'store:customer_dashboard' %}" class="text-xs font-bold text-primary hover:underline">&larr; Retour à mon Espace Client</a>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
+          Dossier <span class="font-mono text-primary">{{ order.order_number }}</span>
+        </h1>
+      </div>
+
+      <a href="{% url 'store:order_proforma' order.order_number %}" target="_blank" class="btn btn-primary btn-sm h-10 px-5 rounded-xl text-white font-bold shadow-sm">
+        Imprimer / PDF Bon de Commande
+      </a>
+    </div>
+
+    <!-- Frise d'avancement -->
+    {% if order.status != 'cancelled' %}
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs">
+      <h2 class="text-sm font-black uppercase tracking-wider text-slate-800 mb-6">État d'avancement du dossier</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {% for step in steps %}
+        <div class="p-3 rounded-2xl border text-center {% if forloop.counter0 <= current_index %}bg-sky-50 border-primary/40 text-primary{% else %}bg-slate-50 border-slate-200 text-slate-400{% endif %}">
+          <div class="w-7 h-7 rounded-full mx-auto mb-2 flex items-center justify-center text-xs font-black {% if forloop.counter0 <= current_index %}bg-primary text-white{% else %}bg-slate-200 text-slate-500{% endif %}">
+            {{ forloop.counter }}
+          </div>
+          <span class="text-xs font-bold block">{{ step.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-bold">
+      Ce dossier a été annulé.
+    </div>
+    {% endif %}
+
+    <!-- Détails & Articles -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-6 border-b border-slate-100 text-xs">
+        <div>
+          <span class="font-bold uppercase text-slate-400 block mb-1">Type & Règlement</span>
+          <p class="font-bold text-slate-900">{{ order.get_order_type_display }}</p>
+          <p class="text-slate-600">{{ order.get_payment_method_display }}</p>
+        </div>
+        <div>
+          <span class="font-bold uppercase text-slate-400 block mb-1">Adresse de livraison</span>
+          <p class="font-semibold text-slate-800">{{ order.shipping_address }}</p>
+        </div>
+        <div>
+          <span class="font-bold uppercase text-slate-400 block mb-1">Contact</span>
+          <p class="font-bold text-slate-900">{{ order.full_name }}</p>
+          <p class="text-slate-600">{{ order.phone }} &bull; {{ order.email }}</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-600 uppercase font-bold">
+            <tr>
+              <th class="p-3">Équipement</th>
+              <th class="p-3 text-center">Quantité</th>
+              <th class="p-3 text-right">Prix unitaire</th>
+              <th class="p-3 text-right">Sous-total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for item in order.items.all %}
+            <tr>
+              <td class="p-3">
+                <p class="font-bold text-slate-900">{{ item.product_name }}</p>
+                <p class="text-[11px] font-mono text-slate-500">{{ item.sku }}</p>
+              </td>
+              <td class="p-3 text-center font-bold">{{ item.quantity }}</td>
+              <td class="p-3 text-right">{{ item.unit_price|fcfa }}</td>
+              <td class="p-3 text-right font-extrabold text-slate-900">{{ item.subtotal|fcfa }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="bg-slate-50 border-t-2 border-slate-200">
+            <tr>
+              <td colspan="3" class="p-4 text-right font-black text-slate-900 uppercase">Total Net</td>
+              <td class="p-4 text-right text-lg font-black text-primary">{{ order.total_amount|fcfa }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}

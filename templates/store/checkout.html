@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load static store_filters %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<section class="bg-slate-50 py-10 sm:py-14">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div>
+        <a href="{% url 'showcase:products' %}" class="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1 mb-2">
+          &larr; Retour au catalogue Matériels &amp; Logiciels
+        </a>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          Finaliser ma Commande
+        </h1>
+      </div>
+
+      {% if not request.user.is_authenticated %}
+      <div class="p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center gap-3 text-xs">
+        <span class="text-slate-600">Déjà client Hadena ?</span>
+        <a href="{% url 'store:login' %}?next={% url 'store:checkout' %}" class="btn btn-xs h-8 px-3 rounded-lg bg-slate-900 text-white hover:bg-primary border-0 font-bold">
+          Me connecter
+        </a>
+      </div>
+      {% else %}
+      <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold">
+        Connecté en tant que <strong>{{ request.user.get_full_name|default:request.user.email }}</strong>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- COLONNE GAUCHE : FORMULAIRE CHECKOUT -->
+      <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm">
+        <form method="post" action="{% url 'store:checkout' %}" class="space-y-6" novalidate>
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-error text-white text-xs font-semibold rounded-xl">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div>
+            <h2 class="text-base font-black text-slate-900 mb-4 pb-2 border-b border-slate-100">
+              1. Coordonnées &amp; Livraison
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.full_name.label }}</label>
+                {{ form.full_name }}
+                {% if form.full_name.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.full_name.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.company_name.label }}</label>
+                {{ form.company_name }}
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.email.label }}</label>
+                {{ form.email }}
+                {% if form.email.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.phone.label }}</label>
+                {{ form.phone }}
+                {% if form.phone.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.phone.errors.0 }}</p>{% endif %}
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.shipping_address.label }}</label>
+                {{ form.shipping_address }}
+                {% if form.shipping_address.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.shipping_address.errors.0 }}</p>{% endif %}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-base font-black text-slate-900 mb-4 pb-2 border-b border-slate-100">
+              2. Mode de Règlement
+            </h2>
+
+            <div class="space-y-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.payment_method.label }}</label>
+              <select name="payment_method" id="id_payment_method" class="select select-bordered w-full bg-white text-slate-900 border-slate-300 text-sm rounded-xl">
+                {% for val, label in form.fields.payment_method.choices %}
+                  <option value="{{ val }}" {% if form.payment_method.value == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.customer_notes.label }}</label>
+            {{ form.customer_notes }}
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-3">
+            <input type="checkbox" name="consent_artci" id="id_consent_artci" class="checkbox checkbox-primary checkbox-sm mt-0.5" {% if form.consent_artci.value %}checked{% endif %} required>
+            <label for="id_consent_artci" class="text-xs text-slate-600 leading-relaxed cursor-pointer">
+              J'accepte le traitement de mes informations professionnelles pour le suivi de ma commande conformément à la <a href="{% url 'showcase:privacy' %}" target="_blank" class="text-primary underline font-semibold">Politique de Confidentialité</a> (Loi 2013-450 / ARTCI).
+            </label>
+          </div>
+          {% if form.consent_artci.errors %}<p class="text-xs text-rose-600">{{ form.consent_artci.errors.0 }}</p>{% endif %}
+
+          {% if not request.user.is_authenticated %}
+          <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-950 flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
+            <span>Vous commandez sans compte préalable : juste après validation, vous pourrez définir un mot de passe en 1 clic pour conserver l'historique de toutes vos commandes.</span>
+          </div>
+          {% endif %}
+
+          <button type="submit" class="btn btn-primary w-full h-12 rounded-xl text-white font-bold text-sm shadow-lg shadow-primary/25 hover:shadow-xl">
+            Valider ma Commande
+          </button>
+        </form>
+      </div>
+
+      <!-- COLONNE DROITE : RÉCAPITULATIF PANIER -->
+      <aside class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm sticky top-28">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+          <h2 class="text-base font-black text-slate-900">Récapitulatif ({{ store_cart_count }})</h2>
+          <button type="button" onclick="window.HadenaCart.open()" class="text-xs font-bold text-primary hover:underline cursor-pointer">
+            Modifier les quantités
+          </button>
+        </div>
+
+        <div class="space-y-4 max-h-96 overflow-y-auto pr-1">
+          {% for item in store_cart_items %}
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 last:border-0">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-slate-900 leading-snug">{{ item.product.name }}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">{{ item.quantity }} x {{ item.unit_price_formatted }}</p>
+            </div>
+            <span class="text-xs font-extrabold text-slate-900 shrink-0">{{ item.total_price_formatted }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-slate-200 space-y-2">
+          <div class="flex items-center justify-between text-xs text-slate-600">
+            <span>Livraison Abidjan (Sous 24-48h)</span>
+            <span class="font-bold text-emerald-700">Incluse / Confirmée au suivi</span>
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <span class="text-sm font-black text-slate-900">Montant Total</span>
+            <span class="text-2xl font-black text-primary">{{ store_cart_total_formatted }}</span>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+
+  </div>
+</section>
+{% endblock %}

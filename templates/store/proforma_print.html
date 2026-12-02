@@ -1,0 +1,135 @@
+{% load static store_filters %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title }}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; padding: 0 !important; }
+      .sheet { box-shadow: none !important; border: none !important; margin: 0 !important; width: 100% !important; max-width: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased py-8 px-4">
+
+  <!-- Barre d'action écran -->
+  <div class="max-w-4xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 no-print">
+    <a href="{% url 'showcase:products' %}" class="text-xs font-bold text-slate-600 hover:text-slate-900">&larr; Retour à Matériels &amp; Logiciels</a>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="window.print()" class="btn btn-primary btn-sm h-10 px-5 rounded-xl text-white font-bold cursor-pointer">
+        Imprimer / Enregistrer en PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- Feuille Proforma / Bon de Commande -->
+  <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 p-8 sm:p-12 sheet">
+
+    <!-- En-tête Hadena Limited -->
+    <div class="flex flex-col sm:flex-row justify-between items-start gap-6 pb-8 border-b-2 border-slate-900">
+      <div>
+        <img src="{% static 'img/logo-hadena.svg' %}" alt="Hadena Limited" class="h-12 w-auto mb-3">
+        <p class="text-xs font-bold text-slate-900">HADENA LIMITED SARL</p>
+        <p class="text-xs text-slate-600">Cocody Washington, Rue du Bélier — Abidjan, Côte d'Ivoire</p>
+        <p class="text-xs text-slate-600">RCCM : CI-ABJ-03-2023-B12-04589 &bull; NCC : 2348912 P</p>
+        <p class="text-xs text-slate-600">Tél : {{ CONTACT_PHONE_PRIMARY }} &bull; E-mail : {{ CONTACT_EMAIL }}</p>
+      </div>
+
+      <div class="sm:text-right">
+        <span class="inline-block px-3 py-1 rounded-lg bg-[#0B1A3B] text-white text-xs font-extrabold uppercase tracking-wider mb-2">
+          {% if order.order_type == 'proforma' %}FACTURE PROFORMA{% else %}CONFIRMATION DE COMMANDE{% endif %}
+        </span>
+        <p class="text-xl font-black font-mono text-slate-900">{{ order.order_number }}</p>
+        <p class="text-xs text-slate-500 mt-1">Date d'émission : {{ order.created_at|date:"d/m/Y à H:i" }}</p>
+        <p class="text-xs text-slate-500">Validité de l'offre : 15 jours ouvrés</p>
+      </div>
+    </div>
+
+    <!-- Client & Livraison -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-8 border-b border-slate-200">
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Adressé à (Client)</p>
+        {% if order.company_name %}
+          <p class="text-sm font-black text-slate-900">{{ order.company_name }}</p>
+        {% endif %}
+        <p class="text-xs font-bold text-slate-800">{{ order.full_name }}</p>
+        <p class="text-xs text-slate-600 mt-1">{{ order.email }}</p>
+        <p class="text-xs text-slate-600">{{ order.phone }}</p>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Livraison & Conditions</p>
+        <p class="text-xs font-semibold text-slate-800">{{ order.shipping_address }}</p>
+        <p class="text-xs text-slate-600 mt-2">
+          <strong>Modalité :</strong> {{ order.get_payment_method_display }}
+        </p>
+        <p class="text-xs text-slate-600">
+          <strong>Statut :</strong> {{ order.get_status_display }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Tableau des lignes -->
+    <div class="py-8">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="bg-slate-900 text-white uppercase tracking-wider">
+            <th class="p-3 rounded-tl-lg">Réf. SKU</th>
+            <th class="p-3">Désignation de l'équipement</th>
+            <th class="p-3 text-center">Qté</th>
+            <th class="p-3 text-right">P.U. (FCFA)</th>
+            <th class="p-3 text-right rounded-tr-lg">Montant (FCFA)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 border-b-2 border-slate-900">
+          {% for item in items %}
+          <tr>
+            <td class="p-3 font-mono text-slate-600">{{ item.sku }}</td>
+            <td class="p-3 font-bold text-slate-900">{{ item.product_name }}</td>
+            <td class="p-3 text-center font-semibold">{{ item.quantity }}</td>
+            <td class="p-3 text-right">{{ item.unit_price|fcfa }}</td>
+            <td class="p-3 text-right font-extrabold text-slate-900">{{ item.subtotal|fcfa }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="mt-6 flex justify-end">
+        <div class="w-full sm:w-72 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex justify-between text-xs text-slate-600">
+            <span>Devise officielle</span>
+            <span class="font-bold">Franc CFA (XOF)</span>
+          </div>
+          <div class="flex justify-between items-baseline pt-2 border-t border-slate-200">
+            <span class="text-xs font-black uppercase text-slate-900">Total Net à Payer</span>
+            <span class="text-xl font-black text-primary">{{ order.total_amount|fcfa }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes & Pied de page légal -->
+    {% if order.customer_notes %}
+    <div class="mb-6 p-4 rounded-xl bg-amber-50/60 border border-amber-200 text-xs text-slate-700">
+      <strong>Instructions client :</strong> {{ order.customer_notes }}
+    </div>
+    {% endif %}
+
+    <div class="pt-6 border-t border-slate-200 text-[11px] text-slate-500 flex flex-col sm:flex-row justify-between gap-4">
+      <div>
+        <p class="font-bold text-slate-700">Conditions générales Hadena Limited :</p>
+        <p>Livraison sous 24h-48h à Abidjan pour les articles en stock. Garantie constructeur officielle incluse.</p>
+      </div>
+      <div class="sm:text-right">
+        <p class="font-bold text-slate-700">HADENA LIMITED SARL</p>
+        <p>https://hadena.net &bull; Document généré électroniquement</p>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

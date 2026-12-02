@@ -1,0 +1,42 @@
+{% load store_filters %}
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family: Arial, sans-serif; color: #1e293b; background-color: #f8fafc; padding: 24px;">
+  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px;">
+    <h2 style="color: #0B1A3B; margin-top: 0;">Confirmation de votre dossier {{ order.order_number }}</h2>
+    <p>Bonjour {{ order.full_name }},</p>
+    <p>Nous accusons bonne réception de votre <strong>{{ order.get_order_type_display }}</strong> sur <strong>Hadena Store</strong>.</p>
+    <p><strong>Montant total :</strong> {{ order.total_amount|fcfa }}<br>
+       <strong>Modalité :</strong> {{ order.get_payment_method_display }}</p>
+
+    <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px;">
+      <thead>
+        <tr style="background: #f1f5f9;">
+          <th style="padding: 8px; text-align: left;">Équipement</th>
+          <th style="padding: 8px; text-align: center;">Qté</th>
+          <th style="padding: 8px; text-align: right;">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr style="border-bottom: 1px solid #e2e8f0;">
+          <td style="padding: 8px;">{{ item.product_name }} ({{ item.sku }})</td>
+          <td style="padding: 8px; text-align: center;">{{ item.quantity }}</td>
+          <td style="padding: 8px; text-align: right;">{{ item.subtotal|fcfa }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p>
+      <a href="{{ proforma_url }}" style="display: inline-block; background: #304B9B; color: #ffffff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: bold;">
+        Télécharger / Imprimer le document
+      </a>
+    </p>
+    <p style="font-size: 12px; color: #64748b; margin-top: 24px;">
+      Hadena Limited SARL — Cocody Washington, Abidjan<br>
+      +225 07 09 779 787 | info@hadena-limited.com
+    </p>
+  </div>
+</body>
+</html>

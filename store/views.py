@@ -249,6 +249,17 @@ class CheckoutView(View):
 
         cart.clear()
         send_order_emails(request, order)
+        try:
+            from showcase.models import ActivityLog
+
+            ActivityLog.log(
+                request=request,
+                module="Commandes Store",
+                action="Nouvelle commande passée",
+                target_label=f"{order.order_number} — {order.full_name} ({order.total_amount} FCFA)",
+            )
+        except Exception:
+            pass
         return redirect("store:order_confirmation", order_number=order.order_number)
 
 

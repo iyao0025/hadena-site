@@ -1,0 +1,99 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block header_title %}{% if service %}Modifier : {{ service.title }}{% else %}Nouveau Service IT{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl space-y-6">
+  <div>
+    <a href="{% url 'dashboard:services_list' %}" class="text-xs font-bold text-slate-500 hover:text-primary">&larr; Retour à la liste des services</a>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-2xs space-y-5">
+    {% csrf_token %}
+
+    {% if form.errors %}
+    <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+      <strong>Veuillez corriger les champs suivants :</strong> {{ form.errors }}
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.title.label }}</label>
+        {{ form.title }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.slug.label }}</label>
+        {{ form.slug }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.slug_id.label }}</label>
+        {{ form.slug_id }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.family.label }}</label>
+        {{ form.family }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.family_label.label }}</label>
+        {{ form.family_label }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.icon.label }}</label>
+        {{ form.icon }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.action_label.label }}</label>
+        {{ form.action_label }}
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.short_desc.label }}</label>
+      {{ form.short_desc }}
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.full_desc.label }}</label>
+      {{ form.full_desc }}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.image_file.label }}</label>
+        {{ form.image_file }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.image_filename.label }}</label>
+        {{ form.image_filename }}
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.tech_badges_text.label }}</label>
+      {{ form.tech_badges_text }}
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.deliverables_text.label }}</label>
+      {{ form.deliverables_text }}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 items-center">
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.order.label }}</label>
+        {{ form.order }}
+      </div>
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer pt-4">
+        {{ form.is_highlight }} <span>Mise en avant sur la page Services</span>
+      </label>
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer pt-4">
+        {{ form.is_published }} <span>Publié sur le site</span>
+      </label>
+    </div>
+
+    <div class="pt-4 border-t border-slate-100 flex justify-end gap-3">
+      <a href="{% url 'dashboard:services_list' %}" class="btn h-11 px-5 rounded-xl bg-slate-100 border-0 text-slate-700 font-bold">Annuler</a>
+      <button type="submit" class="btn btn-primary h-11 px-6 rounded-xl text-white font-bold">Enregistrer le service</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

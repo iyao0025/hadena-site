@@ -1,0 +1,68 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load store_filters %}
+
+{% block header_title %}Commandes Store ({{ total_count }}){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Filtres -->
+  <form method="get" class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row gap-3 items-center">
+    <input type="text" name="q" value="{{ search_query }}" placeholder="Rechercher N° CMD, client, entreprise, e-mail, téléphone..."
+           class="input input-bordered w-full sm:flex-1 bg-slate-50 text-sm rounded-xl">
+    <select name="statut" class="select select-bordered w-full sm:w-56 bg-slate-50 text-xs font-semibold rounded-xl">
+      <option value="">Tous les statuts</option>
+      {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm h-11 px-5 rounded-xl text-white font-bold w-full sm:w-auto">Filtrer</button>
+  </form>
+
+  <!-- Table Commandes -->
+  <div class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold">
+          <tr>
+            <th class="p-4">N° Commande</th>
+            <th class="p-4">Client / Société</th>
+            <th class="p-4">Règlement</th>
+            <th class="p-4">Statut</th>
+            <th class="p-4 text-right">Montant</th>
+            <th class="p-4">Date</th>
+            <th class="p-4 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for order in page_obj %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="p-4 font-mono font-black text-slate-900">{{ order.order_number }}</td>
+            <td class="p-4">
+              <p class="font-bold text-slate-900">{{ order.full_name }}</p>
+              <p class="text-[11px] text-slate-500">{{ order.company_name|default:order.email }} &bull; {{ order.phone }}</p>
+            </td>
+            <td class="p-4 text-slate-600">{{ order.get_payment_method_display }}</td>
+            <td class="p-4">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border {{ order.status_badge_class }}">{{ order.get_status_display }}</span>
+            </td>
+            <td class="p-4 text-right font-black text-primary">{{ order.total_amount|fcfa }}</td>
+            <td class="p-4 text-slate-500">{{ order.created_at|date:"d/m/Y H:i" }}</td>
+            <td class="p-4 text-right">
+              <a href="{% url 'dashboard:order_detail' order.order_number %}" class="btn btn-xs h-8 px-3 rounded-lg bg-slate-900 hover:bg-primary text-white border-0 font-bold">
+                Gérer
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="p-10 text-center text-slate-500">Aucune commande trouvée.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

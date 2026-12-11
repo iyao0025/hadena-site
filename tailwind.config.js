@@ -4,6 +4,7 @@ module.exports = {
     "./templates/**/*.html",
     "./showcase/**/*.py",
     "./store/**/*.py",
+    "./dashboard/**/*.py",
     "./static/**/*.js"
   ],
   theme: {

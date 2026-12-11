@@ -1,0 +1,84 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block header_title %}{% if product %}Modifier {{ product.name }}{% else %}Ajouter un Produit / Licence{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl space-y-6">
+  <a href="{% url 'dashboard:products_list' %}" class="text-xs font-bold text-primary hover:underline">&larr; Retour au catalogue</a>
+
+  <form method="post" enctype="multipart/form-data" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-5">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
+        {{ form.errors }}
+      </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.category.label }}</label>
+        {{ form.category }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.brand.label }}</label>
+        {{ form.brand }}
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.name.label }}</label>
+        {{ form.name }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.slug.label }}</label>
+        {{ form.slug }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.sku.label }}</label>
+        {{ form.sku }}
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.short_desc.label }}</label>
+        {{ form.short_desc }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.price.label }}</label>
+        {{ form.price }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.promo_price.label }}</label>
+        {{ form.promo_price }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.stock_status.label }}</label>
+        {{ form.stock_status }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.delivery_delay.label }}</label>
+        {{ form.delivery_delay }}
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.warranty.label }}</label>
+        {{ form.warranty }}
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.image.label }}</label>
+        {{ form.image }}
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.technical_specs.label }}</label>
+        {{ form.technical_specs }}
+      </div>
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+        {{ form.is_featured }} <span>Mettre en avant en tête du catalogue</span>
+      </label>
+      <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+        {{ form.is_active }} <span>Visible publiquement sur le site</span>
+      </label>
+    </div>
+
+    <div class="pt-4 border-t border-slate-100 flex justify-end gap-3">
+      <a href="{% url 'dashboard:products_list' %}" class="btn btn-ghost rounded-xl text-xs font-bold">Annuler</a>
+      <button type="submit" class="btn btn-primary rounded-xl text-white font-bold px-8">Enregistrer le produit</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

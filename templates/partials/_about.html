@@ -9,16 +9,13 @@
           Qui sommes-nous
         </span>
         <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight mb-6">
-          Une équipe d'experts passionnés au service de votre performance
+          {{ ABOUT_SECTION_TITLE }}
         </h2>
         <p class="text-base text-slate-600 leading-relaxed mb-5">
-          Basée à Abidjan, Hadena Limited est une entreprise spécialisée en informatique. Nous concevons, mettons en
-          œuvre et maintenons des systèmes d'information et des équipements informatiques adaptés aux besoins réels de
-          nos clients.
+          {{ ABOUT_SECTION_P1 }}
         </p>
         <p class="text-base text-slate-600 leading-relaxed mb-8">
-          Notre conviction : la technologie doit être un levier de croissance, pas une contrainte. C'est pourquoi chaque
-          projet commence par l'écoute et se termine par des résultats mesurables.
+          {{ ABOUT_SECTION_P2 }}
         </p>
 
         <a href="{% url 'showcase:about' %}#mot-de-la-gerante"

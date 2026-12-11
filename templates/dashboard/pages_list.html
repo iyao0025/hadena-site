@@ -1,0 +1,64 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block header_title %}Pages du site ({{ total_pages }}){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- KPI & Recherche (style maquette dash3/dash4) -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <form method="get" class="flex items-center gap-2.5 flex-1">
+      <input type="search" name="q" value="{{ search_query }}" placeholder="Rechercher une page par titre ou URL..."
+             class="input input-bordered h-10 bg-white border-slate-200 text-xs rounded-xl min-w-[240px]">
+      <button type="submit" class="btn btn-sm h-10 px-4 rounded-xl bg-slate-900 text-white border-0 font-bold">Rechercher</button>
+    </form>
+    <div class="text-xs font-semibold text-slate-500">
+      <span class="font-extrabold text-emerald-700">{{ published_pages }}</span> / {{ total_pages }} pages publiées
+    </div>
+  </div>
+
+  <!-- Tableau Pages (style dash3) -->
+  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold text-[10px]">
+          <tr>
+            <th class="px-5 py-3.5">Page &amp; Titre Hero</th>
+            <th class="px-5 py-3.5">Permalien</th>
+            <th class="px-5 py-3.5">Meta SEO</th>
+            <th class="px-5 py-3.5">Mise à jour</th>
+            <th class="px-5 py-3.5 text-center">Statut</th>
+            <th class="px-5 py-3.5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for p in pages_list %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-4">
+              <p class="font-bold text-slate-900">{{ p.title }}</p>
+              <p class="text-[11px] text-slate-500 line-clamp-1 max-w-xs">{{ p.hero_title|default:p.hero_badge }}</p>
+            </td>
+            <td class="px-5 py-4 font-mono text-[11px] text-primary">{{ p.permalink }}</td>
+            <td class="px-5 py-4 text-slate-600 max-w-xs truncate">{{ p.meta_title }}</td>
+            <td class="px-5 py-4 text-slate-500 whitespace-nowrap">{{ p.updated_at|date:"d/m/Y H:i" }}</td>
+            <td class="px-5 py-4 text-center">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border {% if p.is_published %}bg-emerald-50 text-emerald-700 border-emerald-200{% else %}bg-slate-100 text-slate-500 border-slate-200{% endif %}">
+                {% if p.is_published %}Publiée{% else %}Brouillon{% endif %}
+              </span>
+            </td>
+            <td class="px-5 py-4 text-right space-x-1.5 whitespace-nowrap">
+              <a href="{{ p.permalink }}" target="_blank" class="btn btn-xs h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border-0 font-semibold">Ouvrir</a>
+              <a href="{% url 'dashboard:page_edit' p.id %}" class="btn btn-xs h-8 px-3 rounded-lg bg-slate-900 hover:bg-primary text-white border-0 font-bold">Éditer</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="px-5 py-10 text-center text-slate-500">Aucune page trouvée.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -23,7 +23,7 @@
           <!-- Première passe -->
           {% for ref in references %}
           <div class="shrink-0 flex items-center justify-center h-10 sm:h-12 px-3 cursor-default" title="{{ ref.name }}">
-            <img src="{% static 'img/clients/' %}{{ ref.logo }}" 
+            <img src="{% if ref.logo_url %}{{ ref.logo_url }}{% else %}{% static 'img/clients/' %}{{ ref.logo }}{% endif %}" 
                  alt="{{ ref.name }}" 
                  class="max-h-8 sm:max-h-9 w-auto max-w-[120px] sm:max-w-[130px] object-contain grayscale opacity-60 hover:grayscale-0 hover:opacity-100 hover:scale-105 transition-all duration-300">
           </div>
@@ -32,7 +32,7 @@
           <!-- Deuxième passe identique pour transition sans à-coup -->
           {% for ref in references %}
           <div class="shrink-0 flex items-center justify-center h-10 sm:h-12 px-3 cursor-default" title="{{ ref.name }}" aria-hidden="true">
-            <img src="{% static 'img/clients/' %}{{ ref.logo }}" 
+            <img src="{% if ref.logo_url %}{{ ref.logo_url }}{% else %}{% static 'img/clients/' %}{{ ref.logo }}{% endif %}" 
                  alt="{{ ref.name }}" 
                  class="max-h-8 sm:max-h-9 w-auto max-w-[120px] sm:max-w-[130px] object-contain grayscale opacity-60 hover:grayscale-0 hover:opacity-100 hover:scale-105 transition-all duration-300">
           </div>

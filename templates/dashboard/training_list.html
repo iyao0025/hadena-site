@@ -1,0 +1,198 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block header_title %}Formations &amp; Sessions Planifiées{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+  <!-- MODULES DE FORMATION -->
+  <section class="space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-black text-slate-900">Catalogue des Modules de Formation ({{ modules|length }})</h2>
+      <a href="{% url 'dashboard:training_module_add' %}" class="btn btn-sm h-10 px-4 rounded-xl btn-primary text-white font-bold">
+        + Ajouter une Formation
+      </a>
+    </div>
+
+    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold">
+            <tr>
+              <th class="p-4">Titre</th>
+              <th class="p-4">Profil</th>
+              <th class="p-4">Durée &amp; Niveau</th>
+              <th class="p-4">Tarif indicatif</th>
+              <th class="p-4 text-center">Publié</th>
+              <th class="p-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for m in modules %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="p-4 font-bold text-slate-900">{{ m.title }}</td>
+              <td class="p-4 text-primary font-semibold">{{ m.profile_label }}</td>
+              <td class="p-4 text-slate-600">{{ m.duration_badge }} &bull; {{ m.level }}</td>
+              <td class="p-4 text-slate-600">{{ m.price_hint }}</td>
+              <td class="p-4 text-center">
+                <form method="post" action="{% url 'dashboard:training_module_toggle' m.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="px-2.5 py-1 rounded-full text-[10px] font-bold border cursor-pointer {% if m.is_active %}bg-emerald-50 text-emerald-700 border-emerald-200{% else %}bg-slate-100 text-slate-500 border-slate-200{% endif %}">
+                    {% if m.is_active %}Actif{% else %}Masqué{% endif %}
+                  </button>
+                </form>
+              </td>
+              <td class="p-4 text-right">
+                <a href="{% url 'dashboard:training_module_edit' m.id %}" class="btn btn-xs h-8 px-3 rounded-lg bg-slate-900 hover:bg-primary text-white border-0 font-bold">
+                  Modifier
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALENDRIER DES SESSIONS INTER-ENTREPRISES -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden">
+      <div class="p-5 border-b border-slate-100">
+        <h2 class="text-base font-black text-slate-900">Prochaines Sessions Inter-Entreprises</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold">
+            <tr>
+              <th class="p-4">Formation</th>
+              <th class="p-4">Dates &amp; Lieu</th>
+              <th class="p-4">Statut / Places</th>
+              <th class="p-4 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for s in sessions %}
+            <tr>
+              <td class="p-4 font-bold text-slate-900">{{ s.course }}</td>
+              <td class="p-4 text-slate-600">
+                <span class="font-semibold block">{{ s.date }}</span>
+                <span class="text-[11px]">{{ s.duration }} &bull; {{ s.location }}</span>
+              </td>
+              <td class="p-4">
+                <span class="font-bold text-primary block">{{ s.status }}</span>
+                <span class="text-[11px] text-slate-500">{{ s.seats }}</span>
+              </td>
+              <td class="p-4 text-right">
+                <form method="post" action="{% url 'dashboard:training_session_manage' %}" class="inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="delete_id" value="{{ s.id }}">
+                  <button type="submit" class="btn btn-xs h-7 px-2.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 font-bold cursor-pointer">
+                    Supprimer
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="p-8 text-center text-slate-500">Aucune session planifiée.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-2xs">
+      <h3 class="text-base font-black text-slate-900 mb-4 pb-3 border-b border-slate-100">Planifier une Nouvelle Session</h3>
+      <form method="post" action="{% url 'dashboard:training_session_manage' %}" class="space-y-3.5">
+        {% csrf_token %}
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ session_form.course.label }}</label>
+          {{ session_form.course }}
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">{{ session_form.date.label }}</label>
+            {{ session_form.date }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">{{ session_form.duration.label }}</label>
+            {{ session_form.duration }}
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">{{ session_form.location.label }}</label>
+            {{ session_form.location }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">{{ session_form.seats.label }}</label>
+            {{ session_form.seats }}
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">{{ session_form.status.label }}</label>
+            {{ session_form.status }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">{{ session_form.order.label }}</label>
+            {{ session_form.order }}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-full h-10 rounded-xl text-white font-bold">Ajouter au calendrier</button>
+      </form>
+    </aside>
+  </section>
+
+  <!-- DEMANDES D'INSCRIPTION AUX FORMATIONS -->
+  <section class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-black text-slate-900">Demandes d'inscription reçues ({{ registrations|length }})</h2>
+        <p class="text-xs text-slate-500">Participants intéressés via le formulaire du site</p>
+      </div>
+      <a href="{% url 'dashboard:messages_list' %}?service=formation" class="text-xs font-bold text-primary hover:underline">Voir tout &rarr;</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold">
+          <tr>
+            <th class="p-4">Demandeur</th>
+            <th class="p-4">Organisation / Contact</th>
+            <th class="p-4">Message</th>
+            <th class="p-4">Statut</th>
+            <th class="p-4 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for reg in registrations %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="p-4 font-bold text-slate-900">{{ reg.full_name }}</td>
+            <td class="p-4 text-slate-600">
+              <span class="font-semibold block">{{ reg.company|default:"Particulier" }}</span>
+              <span class="text-[11px]">{{ reg.email }}{% if reg.phone %} &bull; {{ reg.phone }}{% endif %}</span>
+            </td>
+            <td class="p-4 text-slate-600 max-w-xs truncate">{{ reg.message }}</td>
+            <td class="p-4">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border {% if reg.is_processed %}bg-emerald-50 text-emerald-700 border-emerald-200{% else %}bg-amber-50 text-amber-800 border-amber-200{% endif %}">
+                {% if reg.is_processed %}Traité{% else %}Nouveau{% endif %}
+              </span>
+            </td>
+            <td class="p-4 text-right">
+              <a href="{% url 'dashboard:message_detail' reg.id %}" class="btn btn-xs h-8 px-3 rounded-lg bg-slate-900 hover:bg-primary text-white border-0 font-bold">Consulter</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="p-8 text-center text-slate-500">Aucune demande d'inscription formation pour le moment.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

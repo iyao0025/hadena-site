@@ -336,6 +336,47 @@ KEY_METRICS = [
 ]
 
 
+def _get_dynamic_services():
+    from showcase.models import ServiceItem
+
+    db_services = list(ServiceItem.objects.filter(is_published=True).order_by("order", "id"))
+    return db_services if db_services else SERVICES_CATALOG
+
+
+def _get_dynamic_references():
+    from showcase.models import ClientReference
+
+    db_refs = list(ClientReference.objects.filter(is_active=True).order_by("order", "name"))
+    return db_refs if db_refs else CLIENT_REFERENCES
+
+
+def _get_page_content(page_key: str):
+    from showcase.models import SitePageContent
+
+    return SitePageContent.objects.filter(page_key=page_key, is_published=True).first()
+
+
+def _record_quote_activity(request, contact_msg):
+    from django.db.models import F
+    from django.utils import timezone
+
+    from showcase.models import ActivityLog, DailySiteStat
+
+    stat, created = DailySiteStat.objects.get_or_create(
+        date=timezone.localdate(),
+        defaults={"visitors_count": 0, "quotes_count": 1},
+    )
+    if not created:
+        DailySiteStat.objects.filter(pk=stat.pk).update(quotes_count=F("quotes_count") + 1)
+
+    ActivityLog.log(
+        request=request,
+        module="Demandes & Messages",
+        action="Nouvelle demande reçue",
+        target_label=f"{contact_msg.full_name} ({contact_msg.get_service_display()})",
+    )
+
+
 class HomeView(View):
     """Page d'accueil principale"""
 
@@ -344,12 +385,14 @@ class HomeView(View):
         if "service" in request.GET:
             initial_data["service"] = request.GET.get("service")
         form = ContactForm(initial=initial_data)
+        page_cms = _get_page_content("home")
         context = {
-            "services": SERVICES_CATALOG,
+            "services": _get_dynamic_services(),
             "values": VALUES_LIST,
             "steps": METHOD_STEPS,
-            "references": CLIENT_REFERENCES,
+            "references": _get_dynamic_references(),
             "metrics": KEY_METRICS,
+            "page_cms": page_cms,
             "form": form,
             "is_home": True,
         }
@@ -366,6 +409,7 @@ class HomeView(View):
             else:
                 contact_msg.ip_address = request.META.get("REMOTE_ADDR")
             contact_msg.save()
+            _record_quote_activity(request, contact_msg)
 
             # Envoi d'e-mail optionnel (sans bloquer si le serveur mail échoue)
             try:
@@ -397,10 +441,10 @@ class HomeView(View):
         else:
             messages.error(request, "Veuillez corriger les erreurs ci-dessous avant d'envoyer votre demande.")
             context = {
-                "services": SERVICES_CATALOG,
+                "services": _get_dynamic_services(),
                 "values": VALUES_LIST,
                 "steps": METHOD_STEPS,
-                "references": CLIENT_REFERENCES,
+                "references": _get_dynamic_references(),
                 "metrics": KEY_METRICS,
                 "form": form,
                 "is_home": True,
@@ -412,13 +456,15 @@ class AboutView(View):
     """Page Qui sommes-nous & Mot de la gérante."""
 
     def get(self, request):
+        page_cms = _get_page_content("about")
         context = {
             "values": VALUES_LIST,
-            "references": CLIENT_REFERENCES,
+            "references": _get_dynamic_references(),
             "metrics": KEY_METRICS,
             "expertise_poles": EXPERTISE_POLES,
-            "page_title": "Qui sommes-nous | Hadena Limited",
-            "meta_description": "Découvrez Hadena Limited, ses valeurs, ses pôles d'experts IT et le mot de la gérante basée à Abidjan.",
+            "page_cms": page_cms,
+            "page_title": (page_cms.meta_title if page_cms and page_cms.meta_title else "Qui sommes-nous | Hadena Limited"),
+            "meta_description": (page_cms.meta_description if page_cms and page_cms.meta_description else "Découvrez Hadena Limited, ses valeurs, ses pôles d'experts IT et le mot de la gérante basée à Abidjan."),
         }
         return render(request, "showcase/about.html", context)
 
@@ -427,11 +473,37 @@ class ServicesView(View):
     """Page catalogue complet des services IT."""
 
     def get(self, request):
+        services = _get_dynamic_services()
+        families = [
+            {"id": "all", "label": "Toutes les expertises", "count": len(services)},
+            {
+                "id": "conseil_audit",
+                "label": "Conseil & Audit",
+                "count": sum(1 for s in services if (getattr(s, "family", None) or s.get("family")) == "conseil_audit"),
+            },
+            {
+                "id": "infrastructure_securite",
+                "label": "Infrastructures & Sécurité",
+                "count": sum(1 for s in services if (getattr(s, "family", None) or s.get("family")) == "infrastructure_securite"),
+            },
+            {
+                "id": "data_dev",
+                "label": "Data & Développement",
+                "count": sum(1 for s in services if (getattr(s, "family", None) or s.get("family")) == "data_dev"),
+            },
+            {
+                "id": "solutions_sur_mesure",
+                "label": "Solutions d'Entreprise",
+                "count": sum(1 for s in services if (getattr(s, "family", None) or s.get("family")) == "solutions_sur_mesure"),
+            },
+        ]
+        page_cms = _get_page_content("services")
         context = {
-            "services": SERVICES_CATALOG,
-            "service_families": SERVICE_FAMILIES,
-            "page_title": "Services IT & Expertises | Hadena Limited",
-            "meta_description": "Découvrez nos 9 expertises IT : gouvernance, réseaux, cybersécurité, audit, maintenance, BI et applications web/mobile.",
+            "services": services,
+            "service_families": families,
+            "page_cms": page_cms,
+            "page_title": (page_cms.meta_title if page_cms and page_cms.meta_title else "Services IT & Expertises | Hadena Limited"),
+            "meta_description": (page_cms.meta_description if page_cms and page_cms.meta_description else "Découvrez nos 9 expertises IT : gouvernance, réseaux, cybersécurité, audit, maintenance, BI et applications web/mobile."),
         }
         return render(request, "showcase/services.html", context)
 
@@ -440,16 +512,23 @@ class ServiceDetailView(View):
     """Vue détaillée pour une expertise spécifique."""
 
     def get(self, request, slug):
-        service = next((s for s in SERVICES_CATALOG if s["slug"] == slug), None)
+        services = _get_dynamic_services()
+        service = next(
+            (s for s in services if (getattr(s, "slug", None) or s.get("slug")) == slug),
+            None,
+        )
         if not service:
             return redirect("showcase:services")
-        form = ContactForm(initial={"service": service["id"]})
+        service_id = getattr(service, "slug_id", None) or service["id"]
+        service_title = getattr(service, "title", None) or service["title"]
+        service_short = getattr(service, "short_desc", None) or service["short_desc"]
+        form = ContactForm(initial={"service": service_id})
         context = {
             "service": service,
-            "all_services": SERVICES_CATALOG,
+            "all_services": services,
             "form": form,
-            "page_title": f"{service['title']} | Hadena Limited",
-            "meta_description": service["short_desc"],
+            "page_title": f"{service_title} | Hadena Limited",
+            "meta_description": service_short,
         }
         return render(request, "showcase/service_detail.html", context)
 
@@ -963,15 +1042,45 @@ TRAINING_FAQS = [
 
 
 class TrainingView(View):
-    """Page Formations professionnelles."""
+    """Page Formations professionnelles (dynamique via CMS avec repli sur catalogue initial)."""
 
     def get(self, request):
+        from showcase.models import TrainingModule, TrainingSession
+
+        db_modules = list(TrainingModule.objects.filter(is_active=True).order_by("order", "id"))
+        db_sessions = list(TrainingSession.objects.filter(is_active=True).order_by("order", "id"))
+
+        modules = db_modules if db_modules else TRAINING_MODULES
+        sessions = db_sessions if db_sessions else UPCOMING_SESSIONS
+
+        if db_modules:
+            profiles = [
+                {"id": "all", "label": "Tous les profils", "count": len(db_modules)},
+                {
+                    "id": "collaborateurs",
+                    "label": "Collaborateurs & Utilisateurs",
+                    "count": sum(1 for m in db_modules if m.profile == "collaborateurs"),
+                },
+                {
+                    "id": "techniciens",
+                    "label": "Techniciens & Admins",
+                    "count": sum(1 for m in db_modules if m.profile == "techniciens"),
+                },
+                {
+                    "id": "managers",
+                    "label": "Managers & Décideurs",
+                    "count": sum(1 for m in db_modules if m.profile == "managers"),
+                },
+            ]
+        else:
+            profiles = TRAINING_PROFILES
+
         form = ContactForm(initial={"service": "formation"})
         context = {
-            "training_modules": TRAINING_MODULES,
-            "training_profiles": TRAINING_PROFILES,
+            "training_modules": modules,
+            "training_profiles": profiles,
             "training_formats": TRAINING_FORMATS,
-            "upcoming_sessions": UPCOMING_SESSIONS,
+            "upcoming_sessions": sessions,
             "training_methodology": TRAINING_METHODOLOGY,
             "training_metrics": TRAINING_METRICS,
             "training_faqs": TRAINING_FAQS,
@@ -1003,6 +1112,7 @@ class ContactView(View):
             else:
                 contact_msg.ip_address = request.META.get("REMOTE_ADDR")
             contact_msg.save()
+            _record_quote_activity(request, contact_msg)
 
             # Envoi d'e-mail de notification
             try:

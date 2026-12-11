@@ -1,0 +1,328 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="hadena">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ page_title|default:"Dashboard | Hadena Limited" }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script>
+    if (localStorage.getItem('hadena_dash_collapsed') === '1') {
+      document.documentElement.classList.add('dash-collapsed');
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Outfit', sans-serif; }
+    @media (min-width: 1024px) {
+      #dash-sidebar { width: 16.25rem; transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+      html.dash-collapsed #dash-sidebar { width: 4.75rem; }
+      html.dash-collapsed #dash-sidebar .sb-hide { display: none !important; }
+      html.dash-collapsed #dash-sidebar .sb-item { justify-content: center; padding-left: 0; padding-right: 0; }
+      html.dash-collapsed #dash-sidebar .sb-logo-wrap { justify-content: center; padding-left: 0.75rem; padding-right: 0.75rem; }
+      html.dash-collapsed #dash-sidebar .sb-footer-user { justify-content: center; }
+      html.dash-collapsed #dash-sidebar .sb-collapse-icon { transform: rotate(180deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col lg:flex-row antialiased">
+
+  <!-- OVERLAY MOBILE -->
+  <div id="dash-mobile-overlay" onclick="toggleMobileSidebar(false)" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-[1px] z-40 lg:hidden"></div>
+
+  <!-- MENU LATÉRAL PLIABLE -->
+  <aside id="dash-sidebar"
+         class="fixed lg:sticky top-0 left-0 h-screen w-64 bg-[#0B1A3B] text-slate-200 flex flex-col justify-between z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 border-r border-slate-800/90 select-none">
+
+    <!-- En-tête Sidebar -->
+    <div class="sb-logo-wrap h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+      <a href="{% url 'dashboard:overview' %}" class="flex items-center gap-2.5 min-w-0" title="Hadena Back-Office">
+        <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0 p-1.5">
+          <img src="{{ SITE_LOGO_URL }}" alt="{{ COMPANY_NAME }}" class="max-h-full w-auto brightness-0 invert">
+        </div>
+        <div class="sb-hide min-w-0">
+          <span class="block text-xs font-extrabold tracking-wide uppercase text-white truncate">Hadena</span>
+          <span class="block text-[10px] text-sky-300 font-semibold truncate">Back-Office CMS</span>
+        </div>
+      </a>
+      <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg" aria-label="Fermer le menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Navigation Principale -->
+    <nav aria-label="Navigation Back-Office" class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-[13px] font-medium">
+
+      <!-- Vue générale -->
+      <a href="{% url 'dashboard:overview' %}" title="Vue générale"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'overview' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z"/></svg>
+        <span class="sb-hide truncate">Vue générale</span>
+      </a>
+
+      <div class="sb-hide pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">Clients &amp; Commerce</div>
+      <div class="hidden lg:block my-2 border-t border-white/10 sb-divider"></div>
+
+      <!-- Demandes de devis -->
+      <a href="{% url 'dashboard:quotes_list' %}" title="Demandes de devis"
+         class="sb-item flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'quotes' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <span class="flex items-center gap-3 min-w-0">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+          <span class="sb-hide truncate">Demandes de devis</span>
+        </span>
+        {% if new_quotes_count %}
+          <span class="sb-hide px-1.5 py-0.5 rounded-md bg-sky-400 text-slate-950 text-[10px] font-black">{{ new_quotes_count }}</span>
+        {% endif %}
+      </a>
+
+      <!-- Messages -->
+      <a href="{% url 'dashboard:messages_list' %}" title="Messages"
+         class="sb-item flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'messages' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <span class="flex items-center gap-3 min-w-0">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"/></svg>
+          <span class="sb-hide truncate">Messages</span>
+        </span>
+        {% if unread_messages_count %}
+          <span class="sb-hide px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black">{{ unread_messages_count }}</span>
+        {% endif %}
+      </a>
+
+      <!-- Commandes Store -->
+      <a href="{% url 'dashboard:orders_list' %}" title="Commandes Store"
+         class="sb-item flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'orders' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <span class="flex items-center gap-3 min-w-0">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/></svg>
+          <span class="sb-hide truncate">Commandes Store</span>
+        </span>
+        {% if pending_orders_count %}
+          <span class="sb-hide px-1.5 py-0.5 rounded-md bg-emerald-400 text-slate-950 text-[10px] font-black">{{ pending_orders_count }}</span>
+        {% endif %}
+      </a>
+
+      <div class="sb-hide pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">Catalogue &amp; Contenu</div>
+
+      <!-- Services -->
+      <a href="{% url 'dashboard:services_list' %}" title="Services"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'services' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 0 0 .75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 0 0-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0 1 12 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 0 1-.673-.38m0 0A2.18 2.18 0 0 1 3 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 0 1 3.413-.387m7.5 0V5.25A2.25 2.25 0 0 0 13.5 3h-3a2.25 2.25 0 0 0-2.25 2.25v.894m7.5 0a48.667 48.667 0 0 0-7.5 0M12 12.75h.008v.008H12v-.008Z"/></svg>
+        <span class="sb-hide truncate">Services</span>
+      </a>
+
+      <!-- Matériels & logiciels -->
+      <a href="{% url 'dashboard:products_list' %}" title="Matériels &amp; logiciels"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'catalog' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/></svg>
+        <span class="sb-hide truncate">Matériels &amp; logiciels</span>
+      </a>
+
+      <!-- Formations -->
+      <a href="{% url 'dashboard:training_list' %}" title="Formations"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'training' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342"/></svg>
+        <span class="sb-hide truncate">Formations</span>
+      </a>
+
+      <!-- Clients & références -->
+      <a href="{% url 'dashboard:references_list' %}" title="Clients &amp; références"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'references' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"/></svg>
+        <span class="sb-hide truncate">Clients &amp; références</span>
+      </a>
+
+      <!-- Médias -->
+      <a href="{% url 'dashboard:media_list' %}" title="Médias"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'media' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+        <span class="sb-hide truncate">Médias</span>
+      </a>
+
+      <!-- Pages du site -->
+      <a href="{% url 'dashboard:pages_list' %}" title="Pages du site"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'pages' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418"/></svg>
+        <span class="sb-hide truncate">Pages du site</span>
+      </a>
+
+      <div class="sb-hide pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">Système</div>
+
+      <!-- Utilisateurs -->
+      <a href="{% url 'dashboard:users_list' %}" title="Utilisateurs"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'users' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg>
+        <span class="sb-hide truncate">Utilisateurs</span>
+      </a>
+
+      <!-- Paramètres -->
+      <a href="{% url 'dashboard:cms_settings' %}" title="Paramètres"
+         class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {% if nav_active == 'cms' %}bg-primary text-white shadow-sm font-semibold{% else %}text-slate-300 hover:bg-white/10 hover:text-white{% endif %}">
+        <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+        <span class="sb-hide truncate">Paramètres</span>
+      </a>
+    </nav>
+
+    <!-- Pied Sidebar : Bouton Replier + Déconnexion -->
+    <div class="p-3 border-t border-white/10 bg-slate-950/30 space-y-2 shrink-0">
+      <button type="button" onclick="toggleDesktopSidebar()" title="Replier / Déplier le menu"
+              class="hidden lg:flex sb-item w-full items-center gap-3 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer">
+        <svg class="sb-collapse-icon w-4 h-4 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5"/>
+        </svg>
+        <span class="sb-hide truncate">Replier le menu</span>
+      </button>
+
+      <form method="post" action="{% url 'dashboard:logout' %}">
+        {% csrf_token %}
+        <button type="submit" title="Déconnexion"
+                class="sb-item w-full flex items-center gap-3 px-3 py-2 rounded-xl bg-white/10 hover:bg-rose-600 text-white text-xs font-bold transition-colors cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/>
+          </svg>
+          <span class="sb-hide truncate">Déconnexion</span>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- ZONE DE TRAVAIL PRINCIPALE -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- TOPBAR -->
+    <header class="bg-white border-b border-slate-200/80 px-4 sm:px-7 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Bouton Mobile -->
+        <button type="button" onclick="toggleMobileSidebar(true)" class="lg:hidden btn btn-ghost btn-sm btn-square text-slate-700" aria-label="Ouvrir le menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+        </button>
+        <!-- Bouton Desktop rapide -->
+        <button type="button" onclick="toggleDesktopSidebar()" class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer shrink-0" title="Afficher/Masquer le menu latéral" aria-label="Plier ou déplier le menu">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+        </button>
+
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">{% block header_title %}Vue générale{% endblock %}</h1>
+          <p class="hidden sm:block text-[11px] text-slate-500 truncate">
+            Bienvenue, <span class="font-semibold text-slate-700">{{ request.user.get_full_name|default:request.user.username }}</span> &bull; {{ today_fr }}
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <!-- Voir le site public -->
+        <a href="{% url 'showcase:home' %}" target="_blank" class="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors">
+          <span>Voir le site</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+        </a>
+
+        <!-- Notifications -->
+        <div class="relative">
+          <button type="button" onclick="toggleNotifMenu()" id="notif-btn"
+                  class="relative w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 flex items-center justify-center text-slate-600 cursor-pointer"
+                  aria-label="Notifications">
+            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
+            </svg>
+            {% if notifications_count %}
+              <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center">{{ notifications_count }}</span>
+            {% endif %}
+          </button>
+
+          <div id="notif-dropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-900">Notifications récentes</span>
+              <span class="text-[11px] font-semibold text-slate-500">{{ notifications_count }} en attente</span>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+              {% for n in notifications_list %}
+                {% if n.type == 'order' %}
+                  <a href="{% url 'dashboard:order_detail' n.order_number %}" class="block px-4 py-2.5 hover:bg-slate-50">
+                    <p class="text-xs font-bold text-slate-900 truncate">{{ n.title }}</p>
+                    <p class="text-[10px] text-slate-500">{{ n.time|date:"d/m/Y H:i" }}</p>
+                  </a>
+                {% elif n.type == 'devis' %}
+                  <a href="{% url 'dashboard:quote_detail' n.pk %}" class="block px-4 py-2.5 hover:bg-slate-50">
+                    <p class="text-xs font-bold text-slate-900 truncate">{{ n.title }}</p>
+                    <p class="text-[10px] text-slate-500">{{ n.time|date:"d/m/Y H:i" }}</p>
+                  </a>
+                {% else %}
+                  <a href="{% url 'dashboard:message_detail' n.pk %}" class="block px-4 py-2.5 hover:bg-slate-50">
+                    <p class="text-xs font-bold text-slate-900 truncate">{{ n.title }}</p>
+                    <p class="text-[10px] text-slate-500">{{ n.time|date:"d/m/Y H:i" }}</p>
+                  </a>
+                {% endif %}
+              {% empty %}
+                <p class="px-4 py-6 text-center text-xs text-slate-500">Aucune notification en attente.</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Profil connecté -->
+        <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
+          <div class="w-9 h-9 rounded-full bg-[#0B1A3B] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+            {{ request.user.username|slice:":2"|upper }}
+          </div>
+          <div class="hidden md:block leading-tight">
+            <p class="text-xs font-bold text-slate-900">{{ request.user.get_full_name|default:request.user.username }}</p>
+            <p class="text-[10px] text-slate-500">{% if request.user.is_superuser %}Super Admin{% else %}Collaborateur{% endif %}</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Messages Flash -->
+    {% if messages %}
+    <div class="px-4 sm:px-7 pt-4 space-y-2">
+      {% for message in messages %}
+        <div class="p-3.5 rounded-2xl text-xs font-bold flex items-center justify-between border {% if message.tags == 'error' %}bg-rose-50 text-rose-800 border-rose-200{% elif message.tags == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-200{% else %}bg-sky-50 text-sky-900 border-sky-200{% endif %}">
+          <span>{{ message }}</span>
+          <button type="button" onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100 px-1 cursor-pointer">&times;</button>
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Contenu -->
+    <main class="flex-1 p-4 sm:p-7 max-w-[1520px] w-full mx-auto">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <script>
+    function toggleMobileSidebar(open) {
+      const aside = document.getElementById('dash-sidebar');
+      const overlay = document.getElementById('dash-mobile-overlay');
+      if (!aside || !overlay) return;
+      if (open) {
+        aside.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        aside.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function toggleDesktopSidebar() {
+      const root = document.documentElement;
+      const collapsed = root.classList.toggle('dash-collapsed');
+      localStorage.setItem('hadena_dash_collapsed', collapsed ? '1' : '0');
+    }
+
+    function toggleNotifMenu() {
+      const dd = document.getElementById('notif-dropdown');
+      if (dd) dd.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', function (e) {
+      const dd = document.getElementById('notif-dropdown');
+      const btn = document.getElementById('notif-btn');
+      if (dd && btn && !dd.contains(e.target) && !btn.contains(e.target)) {
+        dd.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

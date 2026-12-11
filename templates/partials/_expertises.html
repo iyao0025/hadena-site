@@ -29,7 +29,7 @@
             <div>
               <!-- Photographie corporate de service (Haute définition WebP avec zoom fluide) -->
               <div class="w-full h-44 rounded-xl overflow-hidden mb-6 relative bg-slate-800 border border-slate-700/60 shadow-inner">
-                <img src="{% static 'img/services/' %}{{ service.image }}" 
+                <img src="{% if service.image_url %}{{ service.image_url }}{% else %}{% static 'img/services/' %}{{ service.image }}{% endif %}" 
                      alt="{{ service.title }}" 
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/20 to-transparent pointer-events-none"></div>
@@ -72,7 +72,7 @@
             <div>
               <!-- Photographie corporate de service (Haute définition WebP avec zoom fluide) -->
               <div class="w-full h-44 rounded-xl overflow-hidden mb-6 relative bg-slate-100 border border-slate-200/80 shadow-inner">
-                <img src="{% static 'img/services/' %}{{ service.image }}" 
+                <img src="{% if service.image_url %}{{ service.image_url }}{% else %}{% static 'img/services/' %}{{ service.image }}{% endif %}" 
                      alt="{{ service.title }}" 
                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent pointer-events-none"></div>

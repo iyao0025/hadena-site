@@ -1,0 +1,84 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load store_filters %}
+
+{% block header_title %}Catalogue &amp; Stocks ({{ total_products }}){% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'dashboard:categories' %}" class="btn btn-sm h-10 px-4 rounded-xl bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 font-bold">
+        Gérer les Catégories
+      </a>
+    </div>
+    <a href="{% url 'dashboard:product_add' %}" class="btn btn-sm h-10 px-5 rounded-xl btn-primary text-white font-bold shadow-sm">
+      + Ajouter un Produit / Licence
+    </a>
+  </div>
+
+  <!-- Filtres -->
+  <form method="get" class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row gap-3 items-center">
+    <input type="text" name="q" value="{{ search_query }}" placeholder="Rechercher nom, marque ou SKU..."
+           class="input input-bordered w-full sm:flex-1 bg-slate-50 text-sm rounded-xl">
+    <select name="categorie" class="select select-bordered w-full sm:w-56 bg-slate-50 text-xs font-semibold rounded-xl">
+      <option value="">Toutes les catégories</option>
+      {% for c in categories %}
+        <option value="{{ c.slug }}" {% if cat_filter == c.slug %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm h-11 px-5 rounded-xl text-white font-bold w-full sm:w-auto">Filtrer</button>
+  </form>
+
+  <!-- Table Produits -->
+  <div class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold">
+          <tr>
+            <th class="p-4">SKU</th>
+            <th class="p-4">Désignation</th>
+            <th class="p-4">Catégorie</th>
+            <th class="p-4">Stock</th>
+            <th class="p-4 text-right">Prix FCFA</th>
+            <th class="p-4 text-center">Visible</th>
+            <th class="p-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for prod in page_obj %}
+          <tr class="hover:bg-slate-50/70">
+            <td class="p-4 font-mono font-bold text-slate-500">{{ prod.sku }}</td>
+            <td class="p-4">
+              <p class="font-bold text-slate-900">{{ prod.name }}</p>
+              <p class="text-[11px] text-slate-500">{{ prod.brand }}</p>
+            </td>
+            <td class="p-4 font-semibold text-primary">{{ prod.category.name }}</td>
+            <td class="p-4">{{ prod.get_stock_status_display }}</td>
+            <td class="p-4 text-right font-black text-slate-900">{{ prod.effective_price|fcfa }}</td>
+            <td class="p-4 text-center">
+              <form method="post" action="{% url 'dashboard:product_toggle' prod.id %}">
+                {% csrf_token %}
+                <button type="submit" class="px-2.5 py-1 rounded-full text-[10px] font-bold border cursor-pointer {% if prod.is_active %}bg-emerald-50 text-emerald-700 border-emerald-200{% else %}bg-slate-100 text-slate-500 border-slate-200{% endif %}">
+                  {% if prod.is_active %}Actif{% else %}Masqué{% endif %}
+                </button>
+              </form>
+            </td>
+            <td class="p-4 text-right">
+              <a href="{% url 'dashboard:product_edit' prod.id %}" class="btn btn-xs h-8 px-3 rounded-lg bg-slate-900 hover:bg-primary text-white border-0 font-bold">
+                Modifier
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="p-10 text-center text-slate-500">Aucun produit trouvé.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

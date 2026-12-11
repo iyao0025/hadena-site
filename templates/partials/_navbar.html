@@ -9,7 +9,7 @@
       <a href="{% url 'showcase:home' %}"
         class="flex items-center group outline-hidden focus:outline-hidden focus:ring-0 active:outline-hidden select-none"
         aria-label="Hadena Limited - Accueil">
-        <img id="navbar-logo" src="{% static 'img/logo-hadena.svg' %}" alt="Hadena Limited"
+        <img id="navbar-logo" src="{{ SITE_LOGO_URL }}" alt="{{ COMPANY_NAME }}"
           class="h-11 sm:h-12 w-auto group-hover:opacity-90 transition-opacity duration-200">
       </a>
 

@@ -1,0 +1,127 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block header_title %}CMS &amp; Paramètres du Site Principal{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl space-y-6">
+  <form method="post" enctype="multipart/form-data" class="space-y-6">
+    {% csrf_token %}
+
+    <!-- 1. IDENTITÉ & LOGO -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-5">
+      <h2 class="text-base font-black text-slate-900 pb-3 border-b border-slate-100">1. Identité Visuelle &amp; Logo</h2>
+
+      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shrink-0">
+          <img src="{{ SITE_LOGO_URL }}" alt="Logo actuel" class="h-12 w-auto">
+        </div>
+        <div class="flex-1 space-y-2 w-full">
+          <label class="block text-xs font-bold text-slate-700">{{ form.logo.label }}</label>
+          {{ form.logo }}
+          <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+            {{ form.reset_logo }} <span>{{ form.reset_logo.label }}</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.company_name.label }}</label>
+          {{ form.company_name }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.company_tagline.label }}</label>
+          {{ form.company_tagline }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.manager_name.label }}</label>
+          {{ form.manager_name }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.manager_role.label }}</label>
+          {{ form.manager_role }}
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. COORDONNÉES & RÉSEAUX SOCIAUX -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-4">
+      <h2 class="text-base font-black text-slate-900 pb-3 border-b border-slate-100">2. Coordonnées &amp; Réseaux Sociaux</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.contact_email.label }}</label>
+          {{ form.contact_email }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.contact_phone_primary.label }}</label>
+          {{ form.contact_phone_primary }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.contact_phone_secondary.label }}</label>
+          {{ form.contact_phone_secondary }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.whatsapp_number.label }}</label>
+          {{ form.whatsapp_number }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.contact_address.label }}</label>
+          {{ form.contact_address }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.business_hours.label }}</label>
+          {{ form.business_hours }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.facebook_url.label }}</label>
+          {{ form.facebook_url }}
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.linkedin_url.label }}</label>
+          {{ form.linkedin_url }}
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. TEXTES CLÉS DES PAGES PRINCIPALES -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-4">
+      <h2 class="text-base font-black text-slate-900 pb-3 border-b border-slate-100">3. Contenus des Pages Principales</h2>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.home_hero_subtitle.label }}</label>
+        {{ form.home_hero_subtitle }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.about_section_title.label }}</label>
+        {{ form.about_section_title }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.about_section_paragraph1.label }}</label>
+        {{ form.about_section_paragraph1 }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.about_section_paragraph2.label }}</label>
+        {{ form.about_section_paragraph2 }}
+      </div>
+    </div>
+
+    <!-- 4. PARAMÈTRES SEO PAR DÉFAUT -->
+    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-2xs space-y-4">
+      <h2 class="text-base font-black text-slate-900 pb-3 border-b border-slate-100">4. Référencement SEO par Défaut</h2>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.default_meta_title.label }}</label>
+        {{ form.default_meta_title }}
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">{{ form.default_meta_description.label }}</label>
+        {{ form.default_meta_description }}
+      </div>
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit" class="btn btn-primary h-12 px-8 rounded-xl text-white font-bold shadow-md">
+        Enregistrer les paramètres du site
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

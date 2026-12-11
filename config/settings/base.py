@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "django.contrib.sitemaps",
     "showcase.apps.ShowcaseConfig",
     "store.apps.StoreConfig",
+    "dashboard.apps.DashboardConfig",
 ]
 
 MIDDLEWARE = [
@@ -53,6 +54,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "showcase.middleware.SecurityHeadersMiddleware",
     "showcase.middleware.CookieConsentMiddleware",
+    "showcase.middleware.SiteAnalyticsMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"

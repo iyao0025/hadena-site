@@ -8,8 +8,8 @@
       <!-- COLONNE 1 : LOGO & MISSION -->
       <div class="lg:col-span-4 flex flex-col items-start">
         <a href="{% url 'showcase:home' %}" class="inline-block mb-5 group focus:outline-none"
-          aria-label="Hadena Limited - Accueil">
-          <img src="{% static 'img/logo-hadena.svg' %}" alt="Hadena Limited"
+          aria-label="{{ COMPANY_NAME }} - Accueil">
+          <img src="{{ SITE_LOGO_URL }}" alt="{{ COMPANY_NAME }}"
             class="h-10 w-auto brightness-0 invert group-hover:opacity-80 transition-opacity duration-200">
         </a>
 

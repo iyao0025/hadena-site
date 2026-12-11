@@ -1,0 +1,66 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="hadena">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title }}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="min-h-screen bg-[#0B1A3B] flex flex-col justify-center items-center p-4 relative overflow-hidden">
+  <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
+
+  <div class="w-full max-w-md bg-white rounded-3xl p-8 shadow-2xl border border-slate-200 relative z-10">
+    <div class="text-center mb-6">
+      <img src="{{ SITE_LOGO_URL }}" alt="{{ COMPANY_NAME }}" class="h-12 w-auto mx-auto mb-4">
+      <span class="inline-block text-[11px] font-black uppercase tracking-widest text-primary bg-sky-50 px-3 py-1 rounded-full border border-sky-100 mb-2">
+        Back-Office Hadena
+      </span>
+      <h1 class="text-2xl font-black text-slate-900">Espace Administration</h1>
+      <p class="text-xs text-slate-500 mt-1">Accès réservé à l'équipe commerciale et technique.</p>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="mb-4 p-3 rounded-xl text-xs font-semibold {% if message.tags == 'error' %}bg-rose-50 text-rose-700 border border-rose-200{% else %}bg-sky-50 text-sky-800 border border-sky-200{% endif %}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post" action="{% url 'dashboard:login' %}" class="space-y-4">
+      {% csrf_token %}
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+          {{ form.non_field_errors.0 }}
+        </div>
+      {% endif %}
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.identifier.label }}</label>
+        {{ form.identifier }}
+        {% if form.identifier.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.identifier.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">{{ form.password.label }}</label>
+        {{ form.password }}
+        {% if form.password.errors %}<p class="text-xs text-rose-600 mt-1">{{ form.password.errors.0 }}</p>{% endif %}
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full h-11 rounded-xl text-white font-bold shadow-md shadow-primary/25">
+        Accéder au Dashboard
+      </button>
+    </form>
+
+    <div class="mt-6 pt-5 border-t border-slate-100 text-center">
+      <a href="{% url 'showcase:home' %}" class="text-xs font-bold text-slate-500 hover:text-primary transition-colors">
+        &larr; Retourner sur le site public hadena.net
+      </a>
+    </div>
+  </div>
+</body>
+</html>

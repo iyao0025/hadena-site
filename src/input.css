@@ -94,6 +94,15 @@
   will-change: transform;
 }
 
+/* Masquer la barre de défilement sur les conteneurs horizontaux */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* 9. Respect strict de prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,

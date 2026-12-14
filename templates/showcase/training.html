@@ -554,12 +554,12 @@
             Une question sur nos formations ?
           </h3>
           <p class="text-xs text-slate-600 mt-0.5">
-            Échangez directement avec notre responsable pédagogique sur WhatsApp au <strong class="text-slate-900">+225 07 09 77 97 87</strong>.
+            Échangez directement avec notre responsable pédagogique sur WhatsApp au <strong class="text-slate-900">{{ CONTACT_PHONE_PRIMARY }}</strong>.
           </p>
         </div>
       </div>
 
-      <a href="https://wa.me/2250709779787?text=Bonjour%20Hadena%20Limited,%20je%20souhaite%20des%20informations%20sur%20vos%20programmes%20de%20formation%20professionnelle."
+      <a href="https://wa.me/{{ WHATSAPP_NUMBER }}?text=Bonjour%20{{ COMPANY_NAME|urlencode }},%20je%20souhaite%20des%20informations%20sur%20vos%20programmes%20de%20formation%20professionnelle."
          target="_blank"
          rel="noopener noreferrer"
          class="btn bg-[#25D366] hover:bg-[#20ba59] text-white border-none btn-sm rounded-xl px-5 flex items-center gap-2 font-bold shadow-md shadow-emerald-500/20 shrink-0">

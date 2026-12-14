@@ -5,7 +5,6 @@
 {% block meta_description %}{{ meta_description }}{% endblock %}
 
 {% block extra_head %}
-<!-- Données structurées SEO (Schema.org) -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -25,29 +24,6 @@
           "name": "Matériels & Logiciels (Store)",
           "item": "{{ request.scheme }}://{{ request.get_host }}{% url 'showcase:products' %}"
         }
-      ]
-    },
-    {
-      "@type": "ItemList",
-      "name": "Store Matériels et Logiciels Professionnels - Hadena Limited",
-      "description": "Boutique B2B de matériels informatiques, serveurs, réseaux et licences logicielles à Abidjan.",
-      "itemListElement": [
-        {% for item in products %}
-        {
-          "@type": "ListItem",
-          "position": {{ forloop.counter }},
-          "item": {
-            "@type": "Product",
-            "name": "{{ item.name|escapejs }}",
-            "description": "{{ item.short_desc|escapejs }}",
-            "sku": "{{ item.sku|escapejs }}",
-            "brand": {
-              "@type": "Brand",
-              "name": "{{ item.brand|escapejs }}"
-            }
-          }
-        }{% if not forloop.last %},{% endif %}
-        {% endfor %}
       ]
     }
   ]
@@ -73,7 +49,6 @@
         </p>
       </div>
 
-      <!-- Accès rapide Espace Client (le panier est déjà accessible dans la barre supérieure) -->
       <div class="flex flex-wrap items-center gap-3 shrink-0">
         {% if request.user.is_authenticated %}
           <a href="{% url 'store:customer_dashboard' %}" class="btn btn-sm h-11 px-4 rounded-xl bg-white text-slate-900 hover:bg-sky-50 font-bold border-0 shadow-md">
@@ -91,14 +66,14 @@
   </div>
 </section>
 
-<!-- BANDEAU MARQUES PARTENAIRES & CONSTRUCTEURS -->
-<section class="py-5 bg-slate-900 border-b border-slate-800 text-slate-400 text-xs overflow-hidden">
+<!-- BANDEAU MARQUES PARTENAIRES & CONSTRUCTEURS (SCROLL HORIZONTAL SCROLLBAR MASQUÉ) -->
+<section class="py-4 bg-slate-900 border-b border-slate-800 text-slate-400 text-xs">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-      <span class="text-slate-400 text-xs font-bold uppercase tracking-wider shrink-0 text-center sm:text-left">
+    <div class="flex items-center gap-5 overflow-x-auto no-scrollbar whitespace-nowrap py-1">
+      <span class="text-slate-400 text-xs font-bold uppercase tracking-wider shrink-0">
         Constructeurs &amp; Éditeurs distribués :
       </span>
-      <div class="flex flex-wrap items-center justify-center sm:justify-end gap-3 sm:gap-6 text-slate-300 font-semibold text-xs sm:text-sm">
+      <div class="flex items-center gap-4 sm:gap-6 text-slate-300 font-semibold text-xs sm:text-sm shrink-0">
         <span class="hover:text-white transition-colors">HP</span>
         <span class="text-slate-700">&bull;</span>
         <span class="hover:text-white transition-colors">Dell Technologies</span>
@@ -112,6 +87,10 @@
         <span class="hover:text-white transition-colors">Microsoft 365</span>
         <span class="text-slate-700">&bull;</span>
         <span class="hover:text-white transition-colors">Kaspersky</span>
+        <span class="text-slate-700">&bull;</span>
+        <span class="hover:text-white transition-colors">Eaton</span>
+        <span class="text-slate-700">&bull;</span>
+        <span class="hover:text-white transition-colors">Synology</span>
       </div>
     </div>
   </div>
@@ -121,32 +100,30 @@
 <section class="py-12 sm:py-16 bg-slate-50">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-    <!-- Onglets Catégories -->
-    <div class="flex flex-wrap items-center gap-2.5 mb-8">
-      <a href="{% url 'showcase:products' %}"
-         class="px-4 py-2 rounded-xl text-xs font-bold transition-all border {% if not selected_category %}bg-[#0B1A3B] text-white border-[#0B1A3B] shadow-sm{% else %}bg-white text-slate-700 border-slate-200 hover:border-primary hover:text-primary{% endif %}">
+    <!-- Onglets Catégories (scroll horizontal avec scrollbar masqué + filtre AJAX sans rechargement) -->
+    <div id="prod-category-tabs" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar whitespace-nowrap pb-2 mb-6">
+      <a href="{% url 'showcase:products' %}" data-cat=""
+         class="prod-cat-tab shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all border {% if not selected_category %}bg-[#0B1A3B] text-white border-[#0B1A3B] shadow-sm{% else %}bg-white text-slate-700 border-slate-200 hover:border-primary hover:text-primary{% endif %}">
         Tout le catalogue
       </a>
       {% for cat in categories %}
-      <a href="{% url 'showcase:products' %}?categorie={{ cat.slug }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}"
-         class="px-4 py-2 rounded-xl text-xs font-bold transition-all border inline-flex items-center gap-2 {% if selected_category == cat.slug %}bg-primary text-white border-primary shadow-sm{% else %}bg-white text-slate-700 border-slate-200 hover:border-primary hover:text-primary{% endif %}">
+      <a href="{% url 'showcase:products' %}?categorie={{ cat.slug }}" data-cat="{{ cat.slug }}"
+         class="prod-cat-tab shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all border inline-flex items-center gap-2 {% if selected_category == cat.slug %}bg-primary text-white border-primary shadow-sm{% else %}bg-white text-slate-700 border-slate-200 hover:border-primary hover:text-primary{% endif %}">
         <span>{{ cat.name }}</span>
-        <span class="px-1.5 py-0.5 rounded-md text-[10px] {% if selected_category == cat.slug %}bg-white/20 text-white{% else %}bg-slate-100 text-slate-600{% endif %}">
+        <span class="cat-badge px-1.5 py-0.5 rounded-md text-[10px] {% if selected_category == cat.slug %}bg-white/20 text-white{% else %}bg-slate-100 text-slate-600{% endif %}">
           {{ cat.active_products_count }}
         </span>
       </a>
       {% endfor %}
     </div>
 
-    <!-- Barre de Recherche & Filtres Multi-Critères -->
-    <form method="get" action="{% url 'showcase:products' %}" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs mb-8">
-      {% if selected_category %}
-        <input type="hidden" name="categorie" value="{{ selected_category }}">
-      {% endif %}
+    <!-- Barre de Recherche & Filtres Multi-Critères (AJAX sans rechargement) -->
+    <form id="prod-filter-form" method="get" action="{% url 'showcase:products' %}" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs mb-8">
+      <input type="hidden" name="categorie" id="prod-cat-input" value="{{ selected_category }}">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
         <div class="lg:col-span-5">
           <div class="relative">
-            <input type="text" name="q" value="{{ search_query }}" placeholder="Rechercher un PC, serveur, FortiGate, licence, SKU..."
+            <input type="text" id="prod-q-input" name="q" value="{{ search_query }}" placeholder="Rechercher un PC, serveur, FortiGate, licence, SKU..."
                    class="input input-bordered w-full pl-10 bg-slate-50 border-slate-200 text-sm rounded-xl focus:border-primary focus:bg-white">
             <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
@@ -155,7 +132,7 @@
         </div>
 
         <div class="lg:col-span-2">
-          <select name="marque" class="select select-bordered w-full bg-slate-50 border-slate-200 text-xs font-semibold rounded-xl">
+          <select id="prod-brand-select" name="marque" class="select select-bordered w-full bg-slate-50 border-slate-200 text-xs font-semibold rounded-xl">
             <option value="">Toutes marques</option>
             {% for b in brands %}
               <option value="{{ b }}" {% if selected_brand == b %}selected{% endif %}>{{ b }}</option>
@@ -164,7 +141,7 @@
         </div>
 
         <div class="lg:col-span-2">
-          <select name="dispo" class="select select-bordered w-full bg-slate-50 border-slate-200 text-xs font-semibold rounded-xl">
+          <select id="prod-stock-select" name="dispo" class="select select-bordered w-full bg-slate-50 border-slate-200 text-xs font-semibold rounded-xl">
             <option value="">Toute disponibilité</option>
             <option value="in_stock" {% if selected_stock == 'in_stock' %}selected{% endif %}>En stock immédiat</option>
             <option value="on_order" {% if selected_stock == 'on_order' %}selected{% endif %}>Sur commande</option>
@@ -172,7 +149,7 @@
         </div>
 
         <div class="lg:col-span-2">
-          <select name="tri" class="select select-bordered w-full bg-slate-50 border-slate-200 text-xs font-semibold rounded-xl">
+          <select id="prod-sort-select" name="tri" class="select select-bordered w-full bg-slate-50 border-slate-200 text-xs font-semibold rounded-xl">
             <option value="featured" {% if sort_by == 'featured' %}selected{% endif %}>Recommandés</option>
             <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Prix croissant</option>
             <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Prix décroissant</option>
@@ -186,160 +163,12 @@
       </div>
     </form>
 
-    <!-- Résultats Catalogue -->
-    <div class="flex items-center justify-between mb-6">
-      <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">
-        {{ total_results }} produit(s) &amp; licence(s) disponible(s) à la commande
-      </p>
-      {% if selected_category or selected_brand or selected_stock or search_query %}
-        <a href="{% url 'showcase:products' %}" class="text-xs font-bold text-primary hover:underline">Réinitialiser les filtres</a>
-      {% endif %}
+    <!-- CONTENEUR MIS À JOUR PAR AJAX SANS RECHARGEMENT -->
+    <div id="products-catalog-wrapper">
+      {% include "showcase/_products_catalog_partial.html" %}
     </div>
 
-    {% if products %}
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-        {% for product in products %}
-        <article class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-primary/30 transition-all duration-200 flex flex-col overflow-hidden group">
-          <!-- Visuel / Icône -->
-          <a href="{{ product.get_absolute_url }}" class="relative h-48 bg-gradient-to-br from-slate-100 to-slate-50 flex items-center justify-center p-6 border-b border-slate-100 overflow-hidden">
-            {% if product.image %}
-              <img src="{{ product.image.url }}" alt="{{ product.name }}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-300">
-            {% else %}
-              <div class="text-primary/80 group-hover:scale-105 transition-transform duration-300">
-                {% include "store/_product_icon.html" with icon_name=product.category.icon_name size_class="w-16 h-16" %}
-              </div>
-            {% endif %}
-
-            <!-- Badges haut gauche -->
-            <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
-              <span class="px-2.5 py-1 rounded-lg bg-white/95 backdrop-blur-xs text-[10px] font-extrabold uppercase tracking-wider text-slate-800 border border-slate-200/80 shadow-2xs">
-                {{ product.brand }}
-              </span>
-              {% if product.has_promo %}
-                <span class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold uppercase">
-                  -{{ product.discount_percent }}%
-                </span>
-              {% endif %}
-            </div>
-
-            <!-- Badge Disponibilité (statique, zéro clignotement) -->
-            <div class="absolute top-3 right-3">
-              {% if product.stock_status == 'in_stock' %}
-                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                  En stock
-                </span>
-              {% elif product.stock_status == 'on_order' %}
-                <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
-                  Sur commande
-                </span>
-              {% else %}
-                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">
-                  Épuisé
-                </span>
-              {% endif %}
-            </div>
-          </a>
-
-          <!-- Corps Carte -->
-          <div class="p-5 flex-1 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 mb-1.5">
-                <span class="text-primary font-bold">{{ product.category.name }}</span>
-                <span class="font-mono">{{ product.sku }}</span>
-              </div>
-
-              <h2 class="text-base font-extrabold text-slate-900 leading-snug mb-2 group-hover:text-primary transition-colors">
-                <a href="{{ product.get_absolute_url }}">{{ product.name }}</a>
-              </h2>
-
-              <p class="text-xs text-slate-600 leading-relaxed line-clamp-2 mb-4">
-                {{ product.short_desc }}
-              </p>
-            </div>
-
-            <div class="pt-4 border-t border-slate-100">
-              <div class="flex items-baseline justify-between gap-2 mb-3.5">
-                <div>
-                  <span class="text-lg font-black text-slate-900">{{ product.effective_price|fcfa }}</span>
-                  {% if product.has_promo %}
-                    <span class="block text-xs text-slate-400 line-through">{{ product.price|fcfa }}</span>
-                  {% endif %}
-                </div>
-                <span class="text-[11px] text-slate-500 font-medium">{{ product.delivery_delay }}</span>
-              </div>
-
-              <div class="grid grid-cols-5 gap-2">
-                <a href="{{ product.get_absolute_url }}" class="col-span-2 btn btn-sm h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border-0 text-xs font-bold">
-                  Détails
-                </a>
-                {% if product.stock_status != 'out_of_stock' %}
-                  <button type="button"
-                          onclick="window.HadenaCart.add({{ product.id }}, 1)"
-                          class="col-span-3 btn btn-sm h-10 rounded-xl btn-primary text-white text-xs font-bold shadow-sm shadow-primary/20 cursor-pointer">
-                    + Commander
-                  </button>
-                {% else %}
-                  <a href="{% url 'showcase:contact' %}?service=produits" class="col-span-3 btn btn-sm h-10 rounded-xl bg-slate-200 text-slate-700 border-0 text-xs font-bold">
-                    Nous consulter
-                  </a>
-                {% endif %}
-              </div>
-            </div>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-
-      <!-- PAGINATION & BOUTON VOIR TOUS LES PRODUITS -->
-      {% if is_paginated or show_all %}
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs mb-20">
-        {% if is_paginated %}
-          <div class="text-xs font-semibold text-slate-600">
-            Page <strong class="text-slate-900">{{ page_obj.number }}</strong> sur <strong class="text-slate-900">{{ page_obj.paginator.num_pages }}</strong> ({{ total_results }} produits)
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5">
-            {% if page_obj.has_previous %}
-              <a href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn btn-xs h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border-0 font-bold">&larr; Précédent</a>
-            {% endif %}
-
-            {% for num in page_obj.paginator.page_range %}
-              {% if num == page_obj.number %}
-                <span class="btn btn-xs h-8 px-3 rounded-lg btn-primary text-white font-bold">{{ num }}</span>
-              {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
-                <a href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ num }}" class="btn btn-xs h-8 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold">{{ num }}</a>
-              {% endif %}
-            {% endfor %}
-
-            {% if page_obj.has_next %}
-              <a href="?{% if base_query %}{{ base_query }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn btn-xs h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border-0 font-bold">Suivant &rarr;</a>
-            {% endif %}
-          </div>
-
-          <a href="?{% if base_query %}{{ base_query }}&{% endif %}voir=tout" class="btn btn-xs h-8 px-4 rounded-lg bg-slate-900 hover:bg-primary text-white border-0 font-bold">
-            Voir tous les produits ({{ total_results }})
-          </a>
-        {% elif show_all %}
-          <div class="text-xs font-semibold text-slate-600">
-            Affichage complet de tous les <strong>{{ total_results }}</strong> produits.
-          </div>
-          <a href="?{% if base_query %}{{ base_query }}{% endif %}" class="btn btn-xs h-8 px-4 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border-0 font-bold">
-            Revenir à l'affichage par page ({{ per_page }})
-          </a>
-        {% endif %}
-      </div>
-      {% else %}
-      <div class="mb-10"></div>
-      {% endif %}
-    {% else %}
-      <div class="bg-white rounded-2xl p-12 text-center border border-slate-200 shadow-2xs mb-20">
-        <h3 class="text-lg font-bold text-slate-900 mb-2">Aucun produit ne correspond à votre recherche</h3>
-        <p class="text-sm text-slate-500 mb-6">Essayez d'élargir vos filtres ou contactez nos ingénieurs sur WhatsApp pour un besoin spécifique.</p>
-        <a href="{% url 'showcase:products' %}" class="btn btn-primary btn-sm text-white font-bold rounded-xl px-5">Voir tout le catalogue</a>
-      </div>
-    {% endif %}
-
-    <!-- BANDEAU DE CONFIANCE & RÉASSURANCE (4 GARANTIES HADENA) -->
+    <!-- BANDEAU DE CONFIANCE & RÉASSURANCE -->
     <div class="bg-[#0B1A3B] text-white rounded-3xl p-8 sm:p-12 border border-sky-900/60 shadow-2xl mb-16 relative overflow-hidden">
       <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.15),transparent_70%)] pointer-events-none"></div>
 
@@ -353,56 +182,40 @@
         <div class="p-6 rounded-2xl bg-[#13285C] border border-sky-400/30 shadow-lg flex flex-col justify-between">
           <div>
             <div class="w-12 h-12 rounded-xl bg-sky-500/25 text-sky-300 flex items-center justify-center mb-4 border border-sky-400/40">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
-              </svg>
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
             </div>
             <h3 class="font-bold text-white text-base mb-2 font-heading">Garantie Constructeur</h3>
-            <p class="text-xs sm:text-[13px] text-slate-100 leading-relaxed">
-              Matériels neufs sous garantie officielle (1 à 3 ans) avec prise en charge directe du SAV et pièces d'origine certifiées.
-            </p>
+            <p class="text-xs sm:text-[13px] text-slate-100 leading-relaxed">Matériels neufs sous garantie officielle (1 à 3 ans) avec prise en charge directe du SAV et pièces d'origine certifiées.</p>
           </div>
         </div>
 
         <div class="p-6 rounded-2xl bg-[#13285C] border border-sky-400/30 shadow-lg flex flex-col justify-between">
           <div>
             <div class="w-12 h-12 rounded-xl bg-sky-500/25 text-sky-300 flex items-center justify-center mb-4 border border-sky-400/40">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.67 2.67 0 0021 17.25l-5.83-5.83m-3.75 3.75a5.97 5.97 0 01-4.04-1.76 6 6 0 010-8.49 6 6 0 018.49 0 5.97 5.97 0 011.76 4.04m-6.21 6.21l-3.53 3.53"/>
-              </svg>
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.67 2.67 0 0021 17.25l-5.83-5.83m-3.75 3.75a5.97 5.97 0 01-4.04-1.76 6 6 0 010-8.49 6 6 0 018.49 0 5.97 5.97 0 011.76 4.04m-6.21 6.21l-3.53 3.53"/></svg>
             </div>
             <h3 class="font-bold text-white text-base mb-2 font-heading">Configuration Clé en Main</h3>
-            <p class="text-xs sm:text-[13px] text-slate-100 leading-relaxed">
-              Mastering, intégration à votre domaine Active Directory, paramétrage réseau et livraison prêts à l'emploi dans vos locaux.
-            </p>
+            <p class="text-xs sm:text-[13px] text-slate-100 leading-relaxed">Mastering, intégration à votre domaine Active Directory, paramétrage réseau et livraison prêts à l'emploi dans vos locaux.</p>
           </div>
         </div>
 
         <div class="p-6 rounded-2xl bg-[#13285C] border border-sky-400/30 shadow-lg flex flex-col justify-between">
           <div>
             <div class="w-12 h-12 rounded-xl bg-sky-500/25 text-sky-300 flex items-center justify-center mb-4 border border-sky-400/40">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-              </svg>
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
             </div>
             <h3 class="font-bold text-white text-base mb-2 font-heading">Licences 100% Officielles</h3>
-            <p class="text-xs sm:text-[13px] text-slate-100 leading-relaxed">
-              Conformité juridique stricte vis-à-vis des éditeurs, sécurisation de vos accès cloud et protection contre les risques d'audit.
-            </p>
+            <p class="text-xs sm:text-[13px] text-slate-100 leading-relaxed">Conformité juridique stricte vis-à-vis des éditeurs, sécurisation de vos accès cloud et protection contre les risques d'audit.</p>
           </div>
         </div>
 
         <div class="p-6 rounded-2xl bg-[#13285C] border border-sky-400/30 shadow-lg flex flex-col justify-between">
           <div>
             <div class="w-12 h-12 rounded-xl bg-sky-500/25 text-sky-300 flex items-center justify-center mb-4 border border-sky-400/40">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/>
-              </svg>
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
             </div>
             <h3 class="font-bold text-white text-base mb-2 font-heading">Commande Directe &amp; Suivi</h3>
-            <p class="text-xs sm:text-[13px] text-slate-100 leading-relaxed">
-              Validez votre commande directement (Livraison, Virement, Mobile Money : Wave, MTN, Orange, Moov) et suivez chaque étape dans votre Espace Client.
-            </p>
+            <p class="text-xs sm:text-[13px] text-slate-100 leading-relaxed">Validez votre commande directement (Livraison, Virement, Mobile Money : Wave, MTN, Orange, Moov) et suivez chaque étape dans votre Espace Client.</p>
           </div>
         </div>
       </div>
@@ -412,20 +225,13 @@
     <div class="mb-16 max-w-3xl mx-auto">
       <div class="text-center mb-8">
         <span class="text-xs font-black tracking-widest text-primary uppercase block mb-1">FAQ Store</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-heading">
-          Questions fréquentes sur nos commandes &amp; équipements
-        </h2>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-heading">Questions fréquentes sur nos commandes &amp; équipements</h2>
       </div>
-
       <div class="space-y-3">
         {% for faq in equipment_faqs %}
         <details class="collapse collapse-plus bg-white border border-slate-200/90 rounded-2xl shadow-xs group">
-          <summary class="collapse-title text-sm sm:text-base font-bold text-slate-900 group-hover:text-primary transition-colors py-4 px-6">
-            {{ faq.question }}
-          </summary>
-          <div class="collapse-content px-6 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed">
-            <p>{{ faq.answer }}</p>
-          </div>
+          <summary class="collapse-title text-sm sm:text-base font-bold text-slate-900 group-hover:text-primary transition-colors py-4 px-6">{{ faq.question }}</summary>
+          <div class="collapse-content px-6 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed"><p>{{ faq.answer }}</p></div>
         </details>
         {% endfor %}
       </div>
@@ -435,28 +241,292 @@
     <div class="max-w-3xl mx-auto bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 rounded-2xl p-6 sm:p-7 border border-emerald-200/80 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-5">
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
         <div class="w-12 h-12 rounded-2xl bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
-          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
-            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.11 7.5C8.94 7.5 8.67 7.57 8.44 7.81C8.21 8.06 7.56 8.67 7.56 9.91C7.56 11.16 8.47 12.36 8.6 12.53C8.73 12.7 10.39 15.26 12.92 16.35C13.52 16.61 14 16.77 14.36 16.89C14.97 17.08 15.52 17.05 15.96 16.99C16.45 16.91 17.47 16.37 17.68 15.77C17.9 15.17 17.9 14.66 17.83 14.55C17.76 14.44 17.59 14.37 17.34 14.25C17.09 14.12 15.86 13.51 15.63 13.43C15.4 13.34 15.23 13.3 15.06 13.55C14.89 13.8 14.41 14.37 14.26 14.55C14.12 14.72 13.97 14.74 13.72 14.62C13.47 14.49 12.41 14.14 11.15 13.02C10.17 12.15 9.51 11.07 9.38 10.85C9.25 10.63 9.37 10.51 9.49 10.39C9.6 10.28 9.74 10.1 9.87 9.95C10 9.8 10.04 9.69 10.12 9.52C10.2 9.35 10.16 9.2 10.1 9.08C10.04 8.95 9.56 7.78 9.36 7.29C9.16 6.81 8.96 6.87 8.81 6.87C8.67 6.86 8.5 6.86 8.33 6.86"/>
-          </svg>
+          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.11 7.5C8.94 7.5 8.67 7.57 8.44 7.81C8.21 8.06 7.56 8.67 7.56 9.91C7.56 11.16 8.47 12.36 8.6 12.53C8.73 12.7 10.39 15.26 12.92 16.35C13.52 16.61 14 16.77 14.36 16.89C14.97 17.08 15.52 17.05 15.96 16.99C16.45 16.91 17.47 16.37 17.68 15.77C17.9 15.17 17.9 14.66 17.83 14.55C17.76 14.44 17.59 14.37 17.34 14.25C17.09 14.12 15.86 13.51 15.63 13.43C15.4 13.34 15.23 13.3 15.06 13.55C14.89 13.8 14.41 14.37 14.26 14.55C14.12 14.72 13.97 14.74 13.72 14.62C13.47 14.49 12.41 14.14 11.15 13.02C10.17 12.15 9.51 11.07 9.38 10.85C9.25 10.63 9.37 10.51 9.49 10.39C9.6 10.28 9.74 10.1 9.87 9.95C10 9.8 10.04 9.69 10.12 9.52C10.2 9.35 10.16 9.2 10.1 9.08C10.04 8.95 9.56 7.78 9.36 7.29C9.16 6.81 8.96 6.87 8.81 6.87C8.67 6.86 8.5 6.86 8.33 6.86"/></svg>
         </div>
         <div>
-          <h3 class="font-bold text-slate-900 text-sm font-heading">
-            Besoin d'un conseil technique avant de commander ?
-          </h3>
+          <h3 class="font-bold text-slate-900 text-sm font-heading">Besoin d'un conseil technique avant de commander ?</h3>
           <p class="text-xs text-slate-600 mt-1 leading-relaxed">
             Échangez directement avec un ingénieur Hadena sur WhatsApp au <strong class="text-slate-900">{{ CONTACT_PHONE_PRIMARY }}</strong>.
           </p>
         </div>
       </div>
 
-      <a href="https://wa.me/2250709779787?text=Bonjour%20Hadena%20Limited,%20j'ai%20besoin%20d'un%20conseil%20pour%20commander%20du%20mat%C3%A9riel%20ou%20des%20licences."
-         target="_blank"
-         rel="noopener noreferrer"
+      <a href="https://wa.me/{{ WHATSAPP_NUMBER }}?text=Bonjour%20{{ COMPANY_NAME|urlencode }},%20j'ai%20besoin%20d'un%20conseil%20pour%20commander%20du%20mat%C3%A9riel%20ou%20des%20licences."
+         target="_blank" rel="noopener noreferrer"
          class="btn bg-[#25D366] hover:bg-[#20ba59] text-white border-none btn-sm rounded-xl px-5 w-full sm:w-auto flex items-center justify-center gap-2 font-bold shadow-md shadow-emerald-500/20 shrink-0">
         <span>Échanger sur WhatsApp</span>
       </a>
     </div>
-
   </div>
 </section>
+
+<!-- MODAL FICHE PRODUIT DÉTAILLÉE (OUVERTURE SANS REDIRECTION) -->
+<div id="product-detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="pdm-title">
+  <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+    <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
+        <span id="pdm-category" class="text-primary"></span>
+        <span>&bull;</span>
+        <span id="pdm-sku" class="font-mono"></span>
+      </div>
+      <button type="button" onclick="window.closeProductDetailModal()" class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer" aria-label="Fermer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+      <div class="md:col-span-5 space-y-3">
+        <div id="pdm-image-box" class="h-52 rounded-2xl bg-slate-100 border border-slate-200/80 flex items-center justify-center p-4 overflow-hidden"></div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <span id="pdm-brand" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold"></span>
+          <span id="pdm-stock" class="px-2.5 py-1 rounded-full font-bold border"></span>
+        </div>
+      </div>
+
+      <div class="md:col-span-7 space-y-4">
+        <h3 id="pdm-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 font-heading leading-snug"></h3>
+        <p id="pdm-short-desc" class="text-sm text-slate-600 leading-relaxed"></p>
+
+        <div class="flex items-baseline gap-3">
+          <span id="pdm-price" class="text-2xl font-black text-slate-900"></span>
+          <span id="pdm-old-price" class="text-sm text-slate-400 line-through hidden"></span>
+          <span id="pdm-discount" class="hidden px-2 py-0.5 rounded-md bg-rose-600 text-white text-xs font-extrabold"></span>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2 text-xs">
+          <p class="font-bold text-slate-800">Caractéristiques techniques :</p>
+          <ul id="pdm-specs" class="space-y-1.5 text-slate-600 list-disc pl-4"></ul>
+          <div class="pt-2 border-t border-slate-200 flex flex-wrap gap-4 text-[11px] text-slate-600">
+            <span>Livraison : <strong id="pdm-delivery" class="text-slate-900"></strong></span>
+            <span>Garantie : <strong id="pdm-warranty" class="text-slate-900"></strong></span>
+          </div>
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center gap-3">
+          <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 h-11 px-2">
+            <label for="pdm-qty" class="text-[11px] font-bold text-slate-500 mr-2">Qté</label>
+            <input type="number" id="pdm-qty" value="1" min="1" max="100" class="w-12 bg-transparent text-sm font-extrabold text-slate-900 text-center focus:outline-hidden">
+          </div>
+          <button type="button" id="pdm-add-btn" class="btn btn-primary flex-1 h-11 rounded-xl text-white font-bold shadow-md cursor-pointer">
+            + Commander ce produit
+          </button>
+          <a id="pdm-contact-btn" href="{% url 'showcase:contact' %}?service=produits" class="hidden btn flex-1 h-11 rounded-xl bg-slate-200 text-slate-800 border-0 font-bold">
+            Nous consulter
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const wrapper = document.getElementById('products-catalog-wrapper');
+    const form = document.getElementById('prod-filter-form');
+    const catInput = document.getElementById('prod-cat-input');
+    const qInput = document.getElementById('prod-q-input');
+    const brandSel = document.getElementById('prod-brand-select');
+    const stockSel = document.getElementById('prod-stock-select');
+    const sortSel = document.getElementById('prod-sort-select');
+    const catTabs = document.querySelectorAll('.prod-cat-tab');
+
+    function syncCatTabs(activeCat) {
+      catTabs.forEach(t => {
+        const isAll = (t.dataset.cat || '') === '' && !activeCat;
+        const isMatch = (t.dataset.cat || '') === (activeCat || '');
+        const active = isAll || isMatch;
+        t.className = 'prod-cat-tab shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all border inline-flex items-center gap-2 ' +
+          (active ? (isAll ? 'bg-[#0B1A3B] text-white border-[#0B1A3B] shadow-sm' : 'bg-primary text-white border-primary shadow-sm')
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-primary hover:text-primary');
+        const badge = t.querySelector('.cat-badge');
+        if (badge) {
+          badge.className = 'cat-badge px-1.5 py-0.5 rounded-md text-[10px] ' +
+            (active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600');
+        }
+      });
+    }
+
+    function buildFilterUrl(extraParams) {
+      const url = new URL('{% url "showcase:products" %}', window.location.origin);
+      if (catInput && catInput.value) url.searchParams.set('categorie', catInput.value);
+      if (qInput && qInput.value.trim()) url.searchParams.set('q', qInput.value.trim());
+      if (brandSel && brandSel.value) url.searchParams.set('marque', brandSel.value);
+      if (stockSel && stockSel.value) url.searchParams.set('dispo', stockSel.value);
+      if (sortSel && sortSel.value && sortSel.value !== 'featured') url.searchParams.set('tri', sortSel.value);
+      if (extraParams) {
+        Object.entries(extraParams).forEach(([k, v]) => {
+          if (v !== null && v !== '') url.searchParams.set(k, v);
+        });
+      }
+      return url.toString();
+    }
+
+    function fetchProductsCatalog(url) {
+      if (!wrapper) return;
+      wrapper.style.opacity = '0.55';
+      fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(r => r.text())
+        .then(html => {
+          wrapper.innerHTML = html;
+          wrapper.style.opacity = '1';
+          window.history.replaceState({}, '', url);
+          bindAjaxPagination();
+        })
+        .catch(() => { wrapper.style.opacity = '1'; window.location.href = url; });
+    }
+
+    function bindAjaxPagination() {
+      if (!wrapper) return;
+      wrapper.querySelectorAll('.ajax-prod-link').forEach(link => {
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (this.dataset.ajaxReset) {
+            if (catInput) catInput.value = '';
+            if (qInput) qInput.value = '';
+            if (brandSel) brandSel.value = '';
+            if (stockSel) stockSel.value = '';
+            if (sortSel) sortSel.value = 'featured';
+            syncCatTabs('');
+          }
+          fetchProductsCatalog(this.href);
+        });
+      });
+    }
+
+    catTabs.forEach(tab => {
+      tab.addEventListener('click', function (e) {
+        e.preventDefault();
+        const cat = this.dataset.cat || '';
+        if (catInput) catInput.value = cat;
+        syncCatTabs(cat);
+        fetchProductsCatalog(buildFilterUrl());
+      });
+    });
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        fetchProductsCatalog(buildFilterUrl());
+      });
+    }
+
+    let searchTimer = null;
+    if (qInput) {
+      qInput.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => fetchProductsCatalog(buildFilterUrl()), 300);
+      });
+    }
+
+    [brandSel, stockSel, sortSel].forEach(sel => {
+      if (sel) {
+        sel.addEventListener('change', function () {
+          fetchProductsCatalog(buildFilterUrl());
+        });
+      }
+    });
+
+    bindAjaxPagination();
+
+    // Modal Détails Produit
+    const pdModal = document.getElementById('product-detail-modal');
+    let currentProductId = null;
+
+    window.openProductDetailModal = function (productId) {
+      const jsonEl = document.getElementById('product-json-' + productId);
+      if (!jsonEl || !pdModal) return;
+      const p = JSON.parse(jsonEl.textContent);
+      currentProductId = p.id;
+
+      document.getElementById('pdm-category').textContent = p.category;
+      document.getElementById('pdm-sku').textContent = p.sku;
+      document.getElementById('pdm-brand').textContent = p.brand;
+      document.getElementById('pdm-title').textContent = p.name;
+      document.getElementById('pdm-short-desc').textContent = p.short_desc;
+      document.getElementById('pdm-price').textContent = p.price_formatted;
+      document.getElementById('pdm-delivery').textContent = p.delivery_delay;
+      document.getElementById('pdm-warranty').textContent = p.warranty;
+      document.getElementById('pdm-qty').value = 1;
+
+      const oldPriceEl = document.getElementById('pdm-old-price');
+      const discountEl = document.getElementById('pdm-discount');
+      if (p.old_price_formatted) {
+        oldPriceEl.textContent = p.old_price_formatted;
+        oldPriceEl.classList.remove('hidden');
+        discountEl.textContent = '-' + p.discount_percent + '%';
+        discountEl.classList.remove('hidden');
+      } else {
+        oldPriceEl.classList.add('hidden');
+        discountEl.classList.add('hidden');
+      }
+
+      const stockEl = document.getElementById('pdm-stock');
+      stockEl.textContent = p.stock_label;
+      stockEl.className = 'px-2.5 py-1 rounded-full font-bold border ' +
+        (p.stock_status === 'in_stock' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : p.stock_status === 'on_order' ? 'bg-amber-50 text-amber-800 border-amber-200'
+          : 'bg-slate-100 text-slate-600 border-slate-200');
+
+      const imgBox = document.getElementById('pdm-image-box');
+      imgBox.innerHTML = '';
+      if (p.image_url) {
+        const img = document.createElement('img');
+        img.src = p.image_url;
+        img.alt = p.name;
+        img.className = 'max-h-full max-w-full object-contain';
+        imgBox.appendChild(img);
+      } else {
+        imgBox.innerHTML = `<div class="text-center text-primary/70"><svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>`;
+        const b = document.createElement('span');
+        b.className = 'text-[11px] font-bold block mt-2';
+        b.textContent = p.brand;
+        imgBox.firstChild.appendChild(b);
+      }
+
+      const specsUl = document.getElementById('pdm-specs');
+      specsUl.innerHTML = '';
+      const specs = (p.specs && p.specs.length) ? p.specs : ['Fiche technique certifiée constructeur Hadena Limited'];
+      specs.forEach(s => {
+        const li = document.createElement('li');
+        li.textContent = s;
+        specsUl.appendChild(li);
+      });
+
+      const addBtn = document.getElementById('pdm-add-btn');
+      const contactBtn = document.getElementById('pdm-contact-btn');
+      if (p.stock_status !== 'out_of_stock') {
+        addBtn.classList.remove('hidden');
+        contactBtn.classList.add('hidden');
+      } else {
+        addBtn.classList.add('hidden');
+        contactBtn.classList.remove('hidden');
+      }
+
+      pdModal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    };
+
+    window.closeProductDetailModal = function () {
+      if (!pdModal) return;
+      pdModal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    };
+
+    if (pdModal) {
+      pdModal.addEventListener('click', function (e) {
+        if (e.target === pdModal) window.closeProductDetailModal();
+      });
+    }
+
+    const addBtn = document.getElementById('pdm-add-btn');
+    if (addBtn) {
+      addBtn.addEventListener('click', function () {
+        if (!currentProductId || !window.HadenaCart) return;
+        const qty = Math.max(1, parseInt(document.getElementById('pdm-qty').value || '1', 10));
+        window.HadenaCart.add(currentProductId, qty);
+        window.closeProductDetailModal();
+      });
+    }
+  })();
+</script>
 {% endblock %}

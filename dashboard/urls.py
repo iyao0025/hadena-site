@@ -8,14 +8,18 @@ urlpatterns = [
     path("connexion/", views.DashboardLoginView.as_view(), name="login"),
     path("deconnexion/", views.DashboardLogoutView.as_view(), name="logout"),
     path("", views.DashboardOverviewView.as_view(), name="overview"),
+    # Notifications temps réel (polling & marquage lu sans rechargement)
+    path("api/notifications/", views.DashboardNotificationsApiView.as_view(), name="notifications_api"),
+    path("notifications/lire/", views.DashboardNotificationMarkReadView.as_view(), name="notifications_mark_read"),
     # Demandes de devis
     path("devis/", views.DashboardQuotesListView.as_view(), name="quotes_list"),
     path("devis/<int:pk>/", views.DashboardQuoteDetailView.as_view(), name="quote_detail"),
     # Messages clients
     path("messages/", views.DashboardMessagesListView.as_view(), name="messages_list"),
     path("messages/<int:pk>/", views.DashboardMessageDetailView.as_view(), name="message_detail"),
-    # Commandes Store
+    # Commandes Store + Export (CSV, Excel, PDF)
     path("commandes/", views.DashboardOrdersListView.as_view(), name="orders_list"),
+    path("commandes/export/<str:fmt>/", views.DashboardOrdersExportView.as_view(), name="orders_export"),
     path("commandes/<str:order_number>/", views.DashboardOrderDetailView.as_view(), name="order_detail"),
     # Services IT
     path("services/", views.DashboardServicesListView.as_view(), name="services_list"),
@@ -54,7 +58,7 @@ urlpatterns = [
     # Pages du site
     path("pages/", views.DashboardPagesListView.as_view(), name="pages_list"),
     path("pages/<int:pk>/modifier/", views.DashboardPageEditView.as_view(), name="page_edit"),
-    # Utilisateurs
+    # Utilisateurs (Administrateurs & Clients Store)
     path("utilisateurs/", views.DashboardUsersListView.as_view(), name="users_list"),
     path("utilisateurs/ajouter/", views.DashboardUserCreateView.as_view(), name="user_add"),
     path("utilisateurs/<int:pk>/modifier/", views.DashboardUserEditView.as_view(), name="user_edit"),

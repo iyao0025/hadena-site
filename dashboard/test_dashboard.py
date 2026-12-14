@@ -399,3 +399,48 @@ class DashboardModuleTests(TestCase):
         self.assertGreaterEqual(DailySiteStat.objects.count(), max(before, 1))
         stat = DailySiteStat.objects.first()
         self.assertGreaterEqual(stat.visitors_count, 1)
+
+    def test_notifications_api_mark_read_and_mark_all(self):
+        self._login_staff()
+        api_url = reverse("dashboard:notifications_api")
+        res = self.client.get(api_url)
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertGreaterEqual(data["count"], 2)
+
+        # Marquer une notification lue
+        first_key = data["items"][0]["key"]
+        mark_url = reverse("dashboard:notifications_mark_read")
+        res_single = self.client.post(mark_url, {"notif_key": first_key})
+        self.assertEqual(res_single.status_code, 200)
+        self.assertEqual(res_single.json()["count"], data["count"] - 1)
+
+        # Tout marquer lu
+        res_all = self.client.post(mark_url, {"all": "1"})
+        self.assertEqual(res_all.status_code, 200)
+        self.assertEqual(res_all.json()["count"], 0)
+
+    def test_orders_export_csv_xlsx_pdf(self):
+        self._login_staff()
+        for fmt, expected_ct in [
+            ("csv", "text/csv"),
+            ("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            ("pdf", "application/pdf"),
+        ]:
+            res = self.client.get(reverse("dashboard:orders_export", kwargs={"fmt": fmt}))
+            self.assertEqual(res.status_code, 200)
+            self.assertIn(expected_ct, res["Content-Type"])
+            self.assertGreater(len(res.content), 20)
+
+    def test_users_list_includes_store_clients(self):
+        self._login_staff()
+        res_all = self.client.get(reverse("dashboard:users_list"))
+        self.assertEqual(res_all.status_code, 200)
+        self.assertContains(res_all, "client_lambda")
+        self.assertContains(res_all, "Client Store")
+
+        res_clients = self.client.get(reverse("dashboard:users_list"), {"role": "clients"})
+        self.assertEqual(res_clients.status_code, 200)
+        self.assertContains(res_clients, "@client_lambda")
+        self.assertNotContains(res_clients, "@admin_ivan")
+        self.assertNotIn(self.staff_user, list(res_clients.context["users_list"]))

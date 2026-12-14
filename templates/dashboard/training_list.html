@@ -8,7 +8,7 @@
   <!-- MODULES DE FORMATION -->
   <section class="space-y-4">
     <div class="flex items-center justify-between">
-      <h2 class="text-base font-black text-slate-900">Catalogue des Modules de Formation ({{ modules|length }})</h2>
+      <h2 class="text-base font-black text-slate-900">Catalogue des Modules de Formation ({{ modules_total }})</h2>
       <a href="{% url 'dashboard:training_module_add' %}" class="btn btn-sm h-10 px-4 rounded-xl btn-primary text-white font-bold">
         + Ajouter une Formation
       </a>
@@ -52,6 +52,7 @@
           </tbody>
         </table>
       </div>
+      {% include "dashboard/_pagination.html" with page_obj=modules_page param_name="m_page" %}
     </div>
   </section>
 
@@ -101,6 +102,7 @@
           </tbody>
         </table>
       </div>
+      {% include "dashboard/_pagination.html" with page_obj=sessions_page param_name="s_page" %}
     </div>
 
     <aside class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-2xs">
@@ -150,7 +152,7 @@
   <section class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden">
     <div class="p-5 border-b border-slate-100 flex items-center justify-between">
       <div>
-        <h2 class="text-base font-black text-slate-900">Demandes d'inscription reçues ({{ registrations|length }})</h2>
+        <h2 class="text-base font-black text-slate-900">Demandes d'inscription reçues ({{ registrations_total }})</h2>
         <p class="text-xs text-slate-500">Participants intéressés via le formulaire du site</p>
       </div>
       <a href="{% url 'dashboard:messages_list' %}?service=formation" class="text-xs font-bold text-primary hover:underline">Voir tout &rarr;</a>
@@ -192,6 +194,7 @@
         </tbody>
       </table>
     </div>
+    {% include "dashboard/_pagination.html" with page_obj=reg_page param_name="r_page" %}
   </section>
 
 </div>

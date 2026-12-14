@@ -16,7 +16,7 @@ def site_settings(request):
         "CONTACT_PHONE_SECONDARY": "+225 05 85 03 16 16",
         "WHATSAPP_NUMBER": "2250709779787",
         "CONTACT_ADDRESS": "Cocody Washington, Abidjan – Côte d'Ivoire",
-        "BUSINESS_HOURS": "Lun - Ven : 8h00 - 18h00",
+        "BUSINESS_HOURS": "Lun - Ven : 08h30 - 17h30",
         "FACEBOOK_URL": "https://www.facebook.com/hadena.limited",
         "LINKEDIN_URL": "https://www.linkedin.com/company/hadena-limited",
         "SITE_LOGO_URL": static("img/logo-hadena.svg"),

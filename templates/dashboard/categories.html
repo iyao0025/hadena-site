@@ -39,6 +39,7 @@
           {% endfor %}
         </tbody>
       </table>
+      {% include "dashboard/_pagination.html" with page_obj=page_obj %}
     </div>
 
     <aside class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-2xs">

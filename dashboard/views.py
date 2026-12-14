@@ -1,4 +1,7 @@
+import csv
+import io
 import json
+import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -7,6 +10,7 @@ from django.contrib.auth import get_user_model, login, logout
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -29,12 +33,17 @@ from dashboard.forms import (
     TrainingModuleForm,
     TrainingSessionForm,
 )
-from dashboard.mixins import StaffRequiredMixin
+from dashboard.mixins import (
+    StaffRequiredMixin,
+    build_notifications_payload,
+    mark_notification_read_for_user,
+)
 from showcase.models import (
     ActivityLog,
     ClientReference,
     ContactMessage,
     DailySiteStat,
+    DashboardNotificationRead,
     MediaAsset,
     ServiceItem,
     SiteConfiguration,
@@ -44,9 +53,47 @@ from showcase.models import (
 )
 from store.models import Category, Order, Product
 
+logger = logging.getLogger(__name__)
 User = get_user_model()
 
 MONTH_SHORT_FR = ["", "Jan", "Fév", "Mar", "Avr", "Mai", "Jun", "Jul", "Aoû", "Sep", "Oct", "Nov", "Déc"]
+
+
+def _serialize_notifications(payload: dict) -> dict:
+    return {
+        "count": payload["count"],
+        "unread_messages_count": payload["unread_messages_count"],
+        "new_quotes_count": payload["new_quotes_count"],
+        "pending_orders_count": payload["pending_orders_count"],
+        "items": [
+            {
+                "key": it["key"],
+                "type": it["type"],
+                "title": it["title"],
+                "time_display": it["time_display"],
+                "url": it["url"],
+            }
+            for it in payload["items"]
+        ],
+    }
+
+
+def _build_filtered_orders_qs(request):
+    """Filtre partagé entre la liste des commandes et les exports CSV/Excel/PDF."""
+    qs = Order.objects.prefetch_related("items").order_by("-created_at")
+    status_filter = request.GET.get("statut", "").strip()
+    q = request.GET.get("q", "").strip()
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+    if q:
+        qs = qs.filter(
+            Q(order_number__icontains=q)
+            | Q(full_name__icontains=q)
+            | Q(company_name__icontains=q)
+            | Q(email__icontains=q)
+            | Q(phone__icontains=q)
+        )
+    return qs, status_filter, q
 
 
 def _build_chart_series():
@@ -66,7 +113,6 @@ def _build_chart_series():
         series_7d.append({"label": day.strftime("%d/%m"), "visitors": vis, "quotes": qts})
 
     series_30d = []
-    # Regroupement en 6 tranches de 5 jours sur les 30 derniers jours pour une lecture claire
     for block in range(5, -1, -1):
         end_d = today - timedelta(days=block * 5)
         start_d = end_d - timedelta(days=4)
@@ -87,7 +133,6 @@ def _build_chart_series():
 
     series_monthly = []
     for m_off in range(5, -1, -1):
-        # Calcul mois exact
         month_idx = today.month - m_off
         year = today.year
         while month_idx <= 0:
@@ -158,6 +203,41 @@ class DashboardLogoutView(View):
 
 
 # ==============================================================================
+# API NOTIFICATIONS TEMPS RÉEL
+# ==============================================================================
+
+
+class DashboardNotificationsApiView(StaffRequiredMixin, View):
+    """Retourne l'état courant des notifications non lues en JSON (sans rechargement)."""
+
+    def get(self, request):
+        payload = build_notifications_payload(request.user)
+        return JsonResponse(_serialize_notifications(payload))
+
+
+class DashboardNotificationMarkReadView(StaffRequiredMixin, View):
+    """Marque une ou toutes les notifications comme lues instantanément."""
+
+    def post(self, request):
+        mark_all = request.POST.get("all") == "1"
+        notif_key = (request.POST.get("notif_key") or "").strip()
+
+        if mark_all:
+            current = build_notifications_payload(request.user)
+            to_create = [
+                DashboardNotificationRead(user=request.user, notif_key=k[:80])
+                for k in current["all_keys"]
+            ]
+            if to_create:
+                DashboardNotificationRead.objects.bulk_create(to_create, ignore_conflicts=True)
+        elif notif_key:
+            mark_notification_read_for_user(request.user, notif_key)
+
+        updated = build_notifications_payload(request.user)
+        return JsonResponse({"ok": True, **_serialize_notifications(updated)})
+
+
+# ==============================================================================
 # MODULE 1 : TABLEAU DE BORD (VUE GÉNÉRALE)
 # ==============================================================================
 
@@ -180,7 +260,6 @@ class DashboardOverviewView(StaffRequiredMixin, View):
         active_products = Product.objects.filter(is_active=True).count()
         active_trainings = TrainingModule.objects.filter(is_active=True).count()
 
-        # Répartition statuts devis pour le donut
         donut_base = max(total_quotes, 1)
         status_counts = {
             "new": quotes_qs.filter(status="new").count(),
@@ -233,7 +312,7 @@ class DashboardOverviewView(StaffRequiredMixin, View):
 
 
 class DashboardQuotesListView(StaffRequiredMixin, View):
-    """Gestion commerciale des demandes de devis : statuts, attribution et suivi."""
+    """Gestion commerciale des demandes de devis : statuts, attribution et pagination."""
 
     def get(self, request):
         qs = ContactMessage.objects.exclude(service="formation").select_related("assigned_to").order_by("-created_at")
@@ -286,6 +365,7 @@ class DashboardQuoteDetailView(StaffRequiredMixin, View):
 
     def get(self, request, pk):
         quote = get_object_or_404(ContactMessage.objects.select_related("assigned_to"), id=pk)
+        mark_notification_read_for_user(request.user, f"msg_{quote.id}")
         form = QuoteManageForm(instance=quote)
         context = self.get_dashboard_context(
             {
@@ -302,6 +382,7 @@ class DashboardQuoteDetailView(StaffRequiredMixin, View):
         form = QuoteManageForm(request.POST, instance=quote)
         if form.is_valid():
             saved = form.save()
+            mark_notification_read_for_user(request.user, f"msg_{saved.id}")
             ActivityLog.log(
                 request,
                 "Demandes de devis",
@@ -376,6 +457,7 @@ class DashboardMessageDetailView(StaffRequiredMixin, View):
 
     def get(self, request, pk):
         msg = get_object_or_404(ContactMessage, id=pk)
+        mark_notification_read_for_user(request.user, f"msg_{msg.id}")
         form = MessageUpdateForm(instance=msg)
         context = self.get_dashboard_context(
             {
@@ -389,6 +471,7 @@ class DashboardMessageDetailView(StaffRequiredMixin, View):
 
     def post(self, request, pk):
         msg = get_object_or_404(ContactMessage, id=pk)
+        mark_notification_read_for_user(request.user, f"msg_{msg.id}")
         action = request.POST.get("quick_action", "")
         if action == "mark_processed":
             msg.is_processed = True
@@ -422,31 +505,21 @@ class DashboardMessageDetailView(StaffRequiredMixin, View):
 
 
 # ==============================================================================
-# MODULE 4 : COMMANDES STORE
+# MODULE 4 : COMMANDES STORE & EXPORTS (CSV, EXCEL, PDF)
 # ==============================================================================
 
 
 class DashboardOrdersListView(StaffRequiredMixin, View):
-    """Liste filtrable des commandes Store."""
+    """Liste filtrable et paginée des commandes Store."""
 
     def get(self, request):
-        qs = Order.objects.prefetch_related("items").order_by("-created_at")
-        status_filter = request.GET.get("statut", "").strip()
-        q = request.GET.get("q", "").strip()
-
-        if status_filter:
-            qs = qs.filter(status=status_filter)
-        if q:
-            qs = qs.filter(
-                Q(order_number__icontains=q)
-                | Q(full_name__icontains=q)
-                | Q(company_name__icontains=q)
-                | Q(email__icontains=q)
-                | Q(phone__icontains=q)
-            )
-
+        qs, status_filter, q = _build_filtered_orders_qs(request)
         paginator = Paginator(qs, 15)
         page_obj = paginator.get_page(request.GET.get("page"))
+
+        export_params = request.GET.copy()
+        export_params.pop("page", None)
+        export_qs = export_params.urlencode()
 
         context = self.get_dashboard_context(
             {
@@ -455,6 +528,7 @@ class DashboardOrdersListView(StaffRequiredMixin, View):
                 "status_choices": Order.STATUS_CHOICES,
                 "status_filter": status_filter,
                 "search_query": q,
+                "export_qs": export_qs,
                 "total_count": qs.count(),
                 "page_title": "Commandes Store | Dashboard Hadena",
             }
@@ -462,11 +536,164 @@ class DashboardOrdersListView(StaffRequiredMixin, View):
         return render(request, "dashboard/orders_list.html", context)
 
 
+class DashboardOrdersExportView(StaffRequiredMixin, View):
+    """Exportation de la liste des commandes filtrées en CSV, Excel (.xlsx) ou PDF."""
+
+    def get(self, request, fmt):
+        qs, _, _ = _build_filtered_orders_qs(request)
+        fmt = (fmt or "").lower()
+        stamp = timezone.localdate().strftime("%Y%m%d")
+
+        headers = [
+            "Référence",
+            "Date",
+            "Client",
+            "Entreprise",
+            "E-mail",
+            "Téléphone",
+            "Type",
+            "Paiement",
+            "Statut",
+            "Total (FCFA)",
+        ]
+        rows = [
+            [
+                o.order_number,
+                o.created_at.strftime("%d/%m/%Y %H:%M"),
+                o.full_name,
+                o.company_name or "Particulier",
+                o.email,
+                o.phone,
+                o.get_order_type_display(),
+                o.get_payment_method_display(),
+                o.get_status_display(),
+                int(o.total_amount),
+            ]
+            for o in qs
+        ]
+
+        if fmt == "csv":
+            response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+            response["Content-Disposition"] = f'attachment; filename="commandes_hadena_{stamp}.csv"'
+            writer = csv.writer(response, delimiter=";")
+            writer.writerow(headers)
+            for row in rows:
+                writer.writerow(row)
+            return response
+
+        if fmt == "xlsx":
+            import openpyxl
+            from openpyxl.styles import Alignment, Font, PatternFill
+
+            wb = openpyxl.Workbook()
+            ws = wb.active
+            ws.title = "Commandes Store"
+            ws.append(headers)
+
+            header_fill = PatternFill(start_color="0B1A3B", end_color="0B1A3B", fill_type="solid")
+            header_font = Font(color="FFFFFF", bold=True)
+            for cell in ws[1]:
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+
+            for row in rows:
+                ws.append(row)
+
+            for col_idx, column_cells in enumerate(ws.columns, start=1):
+                max_len = max((len(str(c.value or "")) for c in column_cells), default=12)
+                ws.column_dimensions[openpyxl.utils.get_column_letter(col_idx)].width = min(max_len + 4, 38)
+
+            buf = io.BytesIO()
+            wb.save(buf)
+            buf.seek(0)
+            response = HttpResponse(
+                buf.getvalue(),
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            response["Content-Disposition"] = f'attachment; filename="commandes_hadena_{stamp}.xlsx"'
+            return response
+
+        if fmt == "pdf":
+            from reportlab.lib import colors
+            from reportlab.lib.pagesizes import A4, landscape
+            from reportlab.lib.styles import getSampleStyleSheet
+            from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+            buf = io.BytesIO()
+            doc = SimpleDocTemplate(
+                buf,
+                pagesize=landscape(A4),
+                leftMargin=24,
+                rightMargin=24,
+                topMargin=24,
+                bottomMargin=24,
+            )
+            styles = getSampleStyleSheet()
+            story = [
+                Paragraph("<b>Hadena Limited — Export des Commandes Store</b>", styles["Title"]),
+                Paragraph(
+                    f"Généré le {timezone.localtime().strftime('%d/%m/%Y à %H:%M')} • {len(rows)} commande(s)",
+                    styles["Normal"],
+                ),
+                Spacer(1, 12),
+            ]
+
+            table_data = [
+                ["Référence", "Date", "Client / Entreprise", "Contact", "Paiement", "Statut", "Montant (FCFA)"]
+            ]
+            total_sum = 0
+            for o in qs:
+                total_sum += int(o.total_amount)
+                table_data.append(
+                    [
+                        o.order_number,
+                        o.created_at.strftime("%d/%m/%Y"),
+                        Paragraph(f"<b>{o.full_name}</b><br/>{o.company_name or 'Particulier'}", styles["Normal"]),
+                        Paragraph(f"{o.email}<br/>{o.phone}", styles["Normal"]),
+                        o.get_payment_method_display(),
+                        o.get_status_display(),
+                        f"{int(o.total_amount):,}".replace(",", " "),
+                    ]
+                )
+            table_data.append(["", "", "", "", "", "TOTAL :", f"{total_sum:,}".replace(",", " ") + " FCFA"])
+
+            tbl = Table(table_data, colWidths=[95, 65, 165, 165, 110, 85, 95])
+            tbl.setStyle(
+                TableStyle(
+                    [
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0B1A3B")),
+                        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                        ("ROWBACKGROUNDS", (0, 1), (-1, -2), [colors.white, colors.HexColor("#F8FAFC")]),
+                        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E2E8F0")),
+                        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+                        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#CBD5E1")),
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("ALIGN", (-1, 1), (-1, -1), "RIGHT"),
+                        ("TOPPADDING", (0, 0), (-1, -1), 6),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                    ]
+                )
+            )
+            story.append(tbl)
+            doc.build(story)
+            buf.seek(0)
+            response = HttpResponse(buf.getvalue(), content_type="application/pdf")
+            response["Content-Disposition"] = f'attachment; filename="commandes_hadena_{stamp}.pdf"'
+            return response
+
+        messages.error(request, "Format d'export non supporté.")
+        return redirect("dashboard:orders_list")
+
+
 class DashboardOrderDetailView(StaffRequiredMixin, View):
-    """Détail d'une commande et mise à jour du statut avec notification client."""
+    """Détail d'une commande et mise à jour du statut avec notification e-mail fiable."""
 
     def get(self, request, order_number):
         order = get_object_or_404(Order.objects.prefetch_related("items"), order_number=order_number)
+        mark_notification_read_for_user(request.user, f"order_{order.id}")
         form = OrderStatusUpdateForm(instance=order)
         context = self.get_dashboard_context(
             {
@@ -480,6 +707,7 @@ class DashboardOrderDetailView(StaffRequiredMixin, View):
 
     def post(self, request, order_number):
         order = get_object_or_404(Order.objects.prefetch_related("items"), order_number=order_number)
+        mark_notification_read_for_user(request.user, f"order_{order.id}")
         previous_status = order.status
         form = OrderStatusUpdateForm(request.POST, instance=order)
         if form.is_valid():
@@ -491,9 +719,10 @@ class DashboardOrderDetailView(StaffRequiredMixin, View):
                 updated_order.order_number,
             )
             notify = form.cleaned_data.get("notify_customer")
+            email_error = None
             if notify and updated_order.status != previous_status:
                 try:
-                    send_mail(
+                    sent = send_mail(
                         subject=f"[Hadena Store] Mise à jour de votre commande {updated_order.order_number}",
                         message=(
                             f"Bonjour {updated_order.full_name},\n\n"
@@ -504,14 +733,24 @@ class DashboardOrderDetailView(StaffRequiredMixin, View):
                         ),
                         from_email=settings.DEFAULT_FROM_EMAIL,
                         recipient_list=[updated_order.email],
-                        fail_silently=True,
+                        fail_silently=False,
                     )
-                except Exception:
-                    pass
-            messages.success(
-                request,
-                f"Commande {updated_order.order_number} mise à jour ({updated_order.get_status_display()}).",
-            )
+                    if not sent:
+                        email_error = "Le serveur mail n'a confirmé aucun envoi."
+                except Exception as exc:
+                    logger.exception("Erreur SMTP lors de la notification commande %s", updated_order.order_number)
+                    email_error = str(exc)
+
+            if email_error:
+                messages.warning(
+                    request,
+                    f"Commande {updated_order.order_number} mise à jour ({updated_order.get_status_display()}), mais l'envoi d'e-mail au client a échoué : {email_error}",
+                )
+            else:
+                messages.success(
+                    request,
+                    f"Commande {updated_order.order_number} mise à jour ({updated_order.get_status_display()}).",
+                )
             return redirect("dashboard:order_detail", order_number=updated_order.order_number)
 
         context = self.get_dashboard_context(
@@ -526,12 +765,12 @@ class DashboardOrderDetailView(StaffRequiredMixin, View):
 
 
 # ==============================================================================
-# MODULE 5 : SERVICES IT
+# MODULE 5 : SERVICES IT (AVEC PAGINATION)
 # ==============================================================================
 
 
 class DashboardServicesListView(StaffRequiredMixin, View):
-    """Gestion des services IT publiés sur la page d'accueil et /services/."""
+    """Gestion paginée des services IT publiés sur la page d'accueil et /services/."""
 
     def get(self, request):
         qs = ServiceItem.objects.order_by("order", "id")
@@ -543,10 +782,14 @@ class DashboardServicesListView(StaffRequiredMixin, View):
         if q:
             qs = qs.filter(Q(title__icontains=q) | Q(short_desc__icontains=q) | Q(family_label__icontains=q))
 
+        paginator = Paginator(qs, 10)
+        page_obj = paginator.get_page(request.GET.get("page"))
+
         context = self.get_dashboard_context(
             {
                 "nav_active": "services",
-                "services": qs,
+                "page_obj": page_obj,
+                "services": page_obj.object_list,
                 "family_choices": ServiceItem.FAMILY_CHOICES,
                 "family_filter": family_filter,
                 "search_query": q,
@@ -613,12 +856,12 @@ class DashboardServiceToggleView(StaffRequiredMixin, View):
 
 
 # ==============================================================================
-# MODULE 6 : MATÉRIELS & LOGICIELS (CATALOGUE STORE)
+# MODULE 6 : MATÉRIELS & LOGICIELS (CATALOGUE STORE + PAGINATION)
 # ==============================================================================
 
 
 class DashboardProductsListView(StaffRequiredMixin, View):
-    """Gestion complète du catalogue matériels & logiciels du Store."""
+    """Gestion complète et paginée du catalogue matériels & logiciels du Store."""
 
     def get(self, request):
         qs = Product.objects.select_related("category").order_by("category__order", "name")
@@ -702,14 +945,17 @@ class DashboardProductToggleView(StaffRequiredMixin, View):
 
 
 class DashboardCategoriesView(StaffRequiredMixin, View):
-    """Gestion des catégories du catalogue Store."""
+    """Gestion paginée des catégories du catalogue Store."""
 
     def get(self, request):
-        categories = Category.objects.annotate(products_count=Count("products")).order_by("order", "name")
+        qs = Category.objects.annotate(products_count=Count("products")).order_by("order", "name")
+        paginator = Paginator(qs, 10)
+        page_obj = paginator.get_page(request.GET.get("page"))
         context = self.get_dashboard_context(
             {
                 "nav_active": "catalog",
-                "categories": categories,
+                "page_obj": page_obj,
+                "categories": page_obj.object_list,
                 "form": CategoryForm(),
                 "page_title": "Catégories du Catalogue | Dashboard Hadena",
             }
@@ -733,11 +979,14 @@ class DashboardCategoriesView(StaffRequiredMixin, View):
             messages.success(request, f"Catégorie « {cat.name} » créée.")
             return redirect("dashboard:categories")
 
-        categories = Category.objects.annotate(products_count=Count("products")).order_by("order", "name")
+        qs = Category.objects.annotate(products_count=Count("products")).order_by("order", "name")
+        paginator = Paginator(qs, 10)
+        page_obj = paginator.get_page(request.GET.get("page"))
         context = self.get_dashboard_context(
             {
                 "nav_active": "catalog",
-                "categories": categories,
+                "page_obj": page_obj,
+                "categories": page_obj.object_list,
                 "form": form,
                 "page_title": "Catégories du Catalogue | Dashboard Hadena",
             }
@@ -746,23 +995,33 @@ class DashboardCategoriesView(StaffRequiredMixin, View):
 
 
 # ==============================================================================
-# MODULE 7 : FORMATIONS & SESSIONS + DEMANDES D'INSCRIPTION
+# MODULE 7 : FORMATIONS & SESSIONS + INSCRIPTIONS (PAGINÉES)
 # ==============================================================================
 
 
 class DashboardTrainingListView(StaffRequiredMixin, View):
-    """Gestion dynamique des modules, sessions planifiées et inscriptions reçues."""
+    """Gestion paginée des modules, sessions planifiées et inscriptions reçues."""
 
     def get(self, request):
-        modules = TrainingModule.objects.order_by("order", "id")
-        sessions = TrainingSession.objects.order_by("order", "id")
-        registrations = ContactMessage.objects.filter(service="formation").order_by("-created_at")[:20]
+        modules_qs = TrainingModule.objects.order_by("order", "id")
+        sessions_qs = TrainingSession.objects.order_by("order", "id")
+        registrations_qs = ContactMessage.objects.filter(service="formation").order_by("-created_at")
+
+        modules_page = Paginator(modules_qs, 10).get_page(request.GET.get("m_page"))
+        sessions_page = Paginator(sessions_qs, 10).get_page(request.GET.get("s_page"))
+        reg_page = Paginator(registrations_qs, 10).get_page(request.GET.get("r_page"))
+
         context = self.get_dashboard_context(
             {
                 "nav_active": "training",
-                "modules": modules,
-                "sessions": sessions,
-                "registrations": registrations,
+                "modules_page": modules_page,
+                "modules": modules_page.object_list,
+                "modules_total": modules_qs.count(),
+                "sessions_page": sessions_page,
+                "sessions": sessions_page.object_list,
+                "reg_page": reg_page,
+                "registrations": reg_page.object_list,
+                "registrations_total": registrations_qs.count(),
                 "session_form": TrainingSessionForm(),
                 "page_title": "Formations & Sessions | Dashboard Hadena",
             }
@@ -852,15 +1111,20 @@ class DashboardTrainingSessionManageView(StaffRequiredMixin, View):
             messages.success(request, f"Session « {sess.course} » ajoutée au calendrier.")
             return redirect("dashboard:training_list")
 
-        modules = TrainingModule.objects.order_by("order", "id")
-        sessions = TrainingSession.objects.order_by("order", "id")
-        registrations = ContactMessage.objects.filter(service="formation").order_by("-created_at")[:20]
+        modules_qs = TrainingModule.objects.order_by("order", "id")
+        sessions_qs = TrainingSession.objects.order_by("order", "id")
+        registrations_qs = ContactMessage.objects.filter(service="formation").order_by("-created_at")
         context = self.get_dashboard_context(
             {
                 "nav_active": "training",
-                "modules": modules,
-                "sessions": sessions,
-                "registrations": registrations,
+                "modules_page": Paginator(modules_qs, 10).get_page(1),
+                "modules": modules_qs[:10],
+                "modules_total": modules_qs.count(),
+                "sessions_page": Paginator(sessions_qs, 10).get_page(1),
+                "sessions": sessions_qs[:10],
+                "reg_page": Paginator(registrations_qs, 10).get_page(1),
+                "registrations": registrations_qs[:10],
+                "registrations_total": registrations_qs.count(),
                 "session_form": form,
                 "page_title": "Formations & Sessions | Dashboard Hadena",
             }
@@ -869,22 +1133,26 @@ class DashboardTrainingSessionManageView(StaffRequiredMixin, View):
 
 
 # ==============================================================================
-# MODULE 8 : RÉFÉRENCES CLIENTS
+# MODULE 8 : RÉFÉRENCES CLIENTS (AVEC PAGINATION)
 # ==============================================================================
 
 
 class DashboardReferencesListView(StaffRequiredMixin, View):
-    """Liste des clients et partenaires de référence."""
+    """Liste paginée des clients et partenaires de référence."""
 
     def get(self, request):
         refs = ClientReference.objects.order_by("order", "id")
         q = request.GET.get("q", "").strip()
         if q:
             refs = refs.filter(Q(name__icontains=q) | Q(sector__icontains=q) | Q(description__icontains=q))
+        paginator = Paginator(refs, 9)
+        page_obj = paginator.get_page(request.GET.get("page"))
+
         context = self.get_dashboard_context(
             {
                 "nav_active": "references",
-                "references": refs,
+                "page_obj": page_obj,
+                "references": page_obj.object_list,
                 "search_query": q,
                 "active_count": ClientReference.objects.filter(is_active=True).count(),
                 "page_title": "Références clients | Dashboard Hadena",
@@ -969,7 +1237,7 @@ class DashboardReferenceDeleteView(StaffRequiredMixin, View):
 
 
 class DashboardMediaListView(StaffRequiredMixin, View):
-    """Médiathèque centralisée : upload, aperçu, copie d'URL et filtrage."""
+    """Médiathèque centralisée paginée : upload, aperçu, copie d'URL et filtrage."""
 
     def get(self, request):
         qs = MediaAsset.objects.select_related("uploaded_by").order_by("-created_at")
@@ -980,7 +1248,7 @@ class DashboardMediaListView(StaffRequiredMixin, View):
         if q:
             qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q))
 
-        paginator = Paginator(qs, 18)
+        paginator = Paginator(qs, 12)
         page_obj = paginator.get_page(request.GET.get("page"))
 
         context = self.get_dashboard_context(
@@ -1008,7 +1276,7 @@ class DashboardMediaListView(StaffRequiredMixin, View):
             return redirect("dashboard:media_list")
 
         qs = MediaAsset.objects.select_related("uploaded_by").order_by("-created_at")
-        paginator = Paginator(qs, 18)
+        paginator = Paginator(qs, 12)
         context = self.get_dashboard_context(
             {
                 "nav_active": "media",
@@ -1039,22 +1307,26 @@ class DashboardMediaDeleteView(StaffRequiredMixin, View):
 
 
 # ==============================================================================
-# MODULE 10 : PAGES DU SITE
+# MODULE 10 : PAGES DU SITE (AVEC PAGINATION)
 # ==============================================================================
 
 
 class DashboardPagesListView(StaffRequiredMixin, View):
-    """Gestion des textes, bandeaux hero et SEO des pages du site (style maquette dash3/dash4)."""
+    """Gestion paginée des textes, bandeaux hero et SEO des pages du site."""
 
     def get(self, request):
         pages_qs = SitePageContent.objects.order_by("id")
         q = request.GET.get("q", "").strip()
         if q:
             pages_qs = pages_qs.filter(Q(title__icontains=q) | Q(permalink__icontains=q) | Q(hero_title__icontains=q))
+        paginator = Paginator(pages_qs, 10)
+        page_obj = paginator.get_page(request.GET.get("page"))
+
         context = self.get_dashboard_context(
             {
                 "nav_active": "pages",
-                "pages_list": pages_qs,
+                "page_obj": page_obj,
+                "pages_list": page_obj.object_list,
                 "search_query": q,
                 "published_pages": SitePageContent.objects.filter(is_published=True).count(),
                 "total_pages": SitePageContent.objects.count(),
@@ -1101,31 +1373,50 @@ class DashboardPageEditView(StaffRequiredMixin, View):
 
 
 # ==============================================================================
-# MODULE 11 : UTILISATEURS & PERMISSIONS ADMIN
+# MODULE 11 : UTILISATEURS (ADMINISTRATEURS & CLIENTS STORE, PAGINÉS)
 # ==============================================================================
 
 
 class DashboardUsersListView(StaffRequiredMixin, View):
-    """Gestion des administrateurs, collaborateurs et permissions."""
+    """Gestion unifiée de tous les comptes : Administrateurs & Clients Store."""
 
     def get(self, request):
-        qs = User.objects.filter(Q(is_staff=True) | Q(is_superuser=True)).order_by("-is_superuser", "username")
+        role_filter = request.GET.get("role", "").strip()
         q = request.GET.get("q", "").strip()
+
+        qs = (
+            User.objects.select_related("customer_profile")
+            .annotate(orders_count=Count("orders"))
+            .order_by("-is_superuser", "-is_staff", "-date_joined")
+        )
+        if role_filter == "staff":
+            qs = qs.filter(Q(is_staff=True) | Q(is_superuser=True))
+        elif role_filter == "clients":
+            qs = qs.filter(is_staff=False, is_superuser=False)
+
         if q:
             qs = qs.filter(
                 Q(username__icontains=q)
                 | Q(first_name__icontains=q)
                 | Q(last_name__icontains=q)
                 | Q(email__icontains=q)
+                | Q(customer_profile__company_name__icontains=q)
             )
+
+        paginator = Paginator(qs, 12)
+        page_obj = paginator.get_page(request.GET.get("page"))
+
         context = self.get_dashboard_context(
             {
                 "nav_active": "users",
-                "users_list": qs,
+                "page_obj": page_obj,
+                "users_list": page_obj.object_list,
+                "role_filter": role_filter,
                 "search_query": q,
-                "staff_count": User.objects.filter(is_staff=True).count(),
-                "superuser_count": User.objects.filter(is_superuser=True).count(),
-                "page_title": "Utilisateurs & Permissions | Dashboard Hadena",
+                "total_users_count": User.objects.count(),
+                "staff_count": User.objects.filter(Q(is_staff=True) | Q(is_superuser=True)).count(),
+                "clients_count": User.objects.filter(is_staff=False, is_superuser=False).count(),
+                "page_title": "Utilisateurs & Clients | Dashboard Hadena",
             }
         )
         return render(request, "dashboard/users_list.html", context)
@@ -1165,7 +1456,7 @@ class DashboardUserCreateView(StaffRequiredMixin, View):
 
 
 class DashboardUserEditView(StaffRequiredMixin, View):
-    """Modification des informations et permissions d'un collaborateur."""
+    """Modification des informations et permissions d'un utilisateur."""
 
     def get(self, request, pk):
         edited_user = get_object_or_404(User, id=pk)
@@ -1201,7 +1492,7 @@ class DashboardUserEditView(StaffRequiredMixin, View):
 
 
 class DashboardUserToggleView(StaffRequiredMixin, View):
-    """Active ou désactive un compte collaborateur (protection contre auto-désactivation)."""
+    """Active ou désactive un compte utilisateur (protection contre auto-désactivation)."""
 
     def post(self, request, pk):
         target = get_object_or_404(User, id=pk)

@@ -96,4 +96,35 @@
     </div>
   </form>
 </div>
+
+<script>
+  (function () {
+    const titleEl = document.getElementById('id_title');
+    const slugEl = document.getElementById('id_slug');
+    const slugIdEl = document.getElementById('id_slug_id');
+    if (!titleEl || !slugEl || !slugIdEl) return;
+
+    const isCreate = !{{ service.id|yesno:"true,false" }};
+    let slugTouched = !isCreate && Boolean(slugEl.value.trim());
+    let slugIdTouched = !isCreate && Boolean(slugIdEl.value.trim());
+
+    slugEl.addEventListener('input', function () { slugTouched = true; });
+    slugIdEl.addEventListener('input', function () { slugIdTouched = true; });
+
+    function slugify(val, sep) {
+      return (val || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, sep)
+        .replace(new RegExp('^' + sep + '+|' + sep + '+$', 'g'), '');
+    }
+
+    titleEl.addEventListener('input', function () {
+      const txt = titleEl.value;
+      if (!slugTouched) slugEl.value = slugify(txt, '-');
+      if (!slugIdTouched) slugIdEl.value = slugify(txt, '-');
+    });
+  })();
+</script>
 {% endblock %}

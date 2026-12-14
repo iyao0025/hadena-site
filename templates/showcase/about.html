@@ -141,9 +141,9 @@
                 AA
               </div>
               <div>
-                <h4 class="text-lg font-bold text-white font-heading">Aurore AGNERO</h4>
-                <p class="text-xs font-semibold text-sky-400">Gérante & Fondatrice</p>
-                <p class="text-[11px] text-slate-400">HADENA LIMITED</p>
+                <h4 class="text-lg font-bold text-white font-heading">{{ MANAGER_NAME }}</h4>
+                <p class="text-xs font-semibold text-sky-400">{{ MANAGER_ROLE }}</p>
+                <p class="text-[11px] text-slate-400 uppercase">{{ COMPANY_NAME }}</p>
               </div>
             </div>
 
@@ -154,28 +154,19 @@
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
                 </svg>
-                <span>Cocody Washington, Abidjan</span>
+                <span>{{ CONTACT_ADDRESS }}</span>
               </div>
               <div class="flex items-center gap-2.5">
                 <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>
                 </svg>
-                <span>info@hadena-limited.com</span>
+                <span>{{ CONTACT_EMAIL }}</span>
               </div>
             </div>
 
-            <!-- Signature Manuscrite Vectorielle SVG -->
-            <div class="mt-6 pt-5 border-t border-white/10 flex items-center justify-between">
-              <div>
-                <span class="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">Signature</span>
-                <svg class="w-36 h-10 text-sky-400 stroke-current" viewBox="0 0 200 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Signature Aurore Agnero">
-                  <path d="M15 45 C 30 10, 40 5, 55 25 C 65 40, 75 15, 90 20 C 110 25, 120 40, 140 22 C 155 10, 165 30, 185 25" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M30 35 L 75 35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </div>
-
-              <!-- Bouton LinkedIn Officiel -->
-              <a href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" class="btn btn-sm bg-sky-600/30 hover:bg-sky-600 text-white border border-sky-400/40 rounded-xl px-3 transition-colors" aria-label="Profil LinkedIn d'Aurore Agnero">
+            <!-- Bouton LinkedIn Officiel -->
+            <div class="mt-6 pt-5 border-t border-white/10 flex justify-end">
+              <a href="{{ LINKEDIN_URL }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm bg-sky-600/30 hover:bg-sky-600 text-white border border-sky-400/40 rounded-xl px-3 transition-colors" aria-label="Profil LinkedIn de {{ MANAGER_NAME }}">
                 <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
                   <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76a1.64 1.64 0 1 0 0-3.28 1.64 1.64 0 0 0 0 3.28m1.39 9.74v-8.37H5.07v8.37h2.78z"/>
                 </svg>
@@ -379,8 +370,8 @@
             </div>
             <div>
               <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Siège Opérationnel</div>
-              <div class="text-xs sm:text-sm font-semibold text-white">Cocody Washington</div>
-              <div class="text-[11px] text-slate-300">Abidjan, Côte d'Ivoire</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">{{ CONTACT_ADDRESS }}</div>
+              <div class="text-[11px] text-slate-300">Intervention Côte d'Ivoire</div>
             </div>
           </div>
 
@@ -394,7 +385,7 @@
             </div>
             <div>
               <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Heures d'ouverture</div>
-              <div class="text-xs sm:text-sm font-semibold text-white">Lun - Ven : 8h00 - 18h00</div>
+              <div class="text-xs sm:text-sm font-semibold text-white">{{ BUSINESS_HOURS }}</div>
               <div class="text-[11px] text-slate-300">Support astreinte 24/7 sur contrat</div>
             </div>
           </div>
@@ -408,10 +399,10 @@
             </div>
             <div>
               <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Ligne directe</div>
-              <a href="tel:+2250709779787" class="text-xs sm:text-sm font-semibold text-white hover:text-sky-300 transition-colors block">
-                +225 07 09 77 97 87
+              <a href="tel:{{ CONTACT_PHONE_PRIMARY|cut:' ' }}" class="text-xs sm:text-sm font-semibold text-white hover:text-sky-300 transition-colors block">
+                {{ CONTACT_PHONE_PRIMARY }}
               </a>
-              <div class="text-[11px] text-slate-300">Accueil & devis</div>
+              <div class="text-[11px] text-slate-300">Accueil &amp; devis</div>
             </div>
           </div>
 
@@ -424,8 +415,8 @@
             </div>
             <div>
               <div class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Messagerie</div>
-              <a href="mailto:info@hadena-limited.com" class="text-xs sm:text-sm font-semibold text-white hover:text-sky-300 transition-colors block">
-                info@hadena-limited.com
+              <a href="mailto:{{ CONTACT_EMAIL }}" class="text-xs sm:text-sm font-semibold text-white hover:text-sky-300 transition-colors block">
+                {{ CONTACT_EMAIL }}
               </a>
               <div class="text-[11px] text-slate-300">Réponse sous 24h ouvrées</div>
             </div>

@@ -1,8 +1,8 @@
 {% load static %}
-<!-- Partial: Grille des 9 Expertises IT (Photographies Pro & Micro-interactions) -->
+<!-- Partial: Grille des Expertises IT (Fond blanc par défaut, thème bleu nuit au survol, carte entièrement cliquable) -->
 <section id="expertises-section" class="py-20 lg:py-28 bg-base-100 scroll-mt-20">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    
+
     <!-- En-tête de section -->
     <div class="text-center max-w-3xl mx-auto mb-16">
       <span class="text-xs font-black tracking-widest text-primary uppercase inline-block mb-3">
@@ -16,147 +16,108 @@
       </p>
     </div>
 
-    <!-- Grille 3x3 des 9 cartes avec délai échelonné de 80ms -->
+    <!-- Grille 3x3 des cartes cliquables -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
       {% for service in services %}
-        {% if service.is_highlight %}
-          <!-- CARTE ACTIVE SOMBRE (Management & Gouvernance IT) -->
-          <div class="fade-up-init bg-slate-900 text-white rounded-2xl p-7 flex flex-col justify-between shadow-xl border border-slate-800 relative overflow-hidden group hover:-translate-y-1 hover:shadow-2xl transition-all duration-300"
-               data-animate="fade-up"
-               style="transition-delay: calc({{ forloop.counter0 }} * 80ms);">
-            <div class="absolute -right-8 -top-8 w-32 h-32 bg-sky-500/10 rounded-full blur-2xl"></div>
-            
-            <div>
-              <!-- Photographie corporate de service (Haute définition WebP avec zoom fluide) -->
-              <div class="w-full h-44 rounded-xl overflow-hidden mb-6 relative bg-slate-800 border border-slate-700/60 shadow-inner">
-                <img src="{% if service.image_url %}{{ service.image_url }}{% else %}{% static 'img/services/' %}{{ service.image }}{% endif %}" 
-                     alt="{{ service.title }}" 
-                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/20 to-transparent pointer-events-none"></div>
-              </div>
+      <a href="{% url 'showcase:service_detail' slug=service.slug %}"
+         class="fade-up-init bg-white text-slate-900 rounded-2xl p-7 flex flex-col justify-between border border-slate-200/90 shadow-sm hover:bg-[#0B1A3B] hover:border-[#0B1A3B] hover:text-white hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-primary"
+         data-animate="fade-up"
+         style="transition-delay: calc({{ forloop.counter0 }} * 80ms);">
 
-              <!-- En-tête avec Icône Badge 48x48 rounded-12px (rebond doux au survol) & Titre -->
-              <div class="flex items-center gap-3.5 mb-4">
-                <div class="w-12 h-12 rounded-[12px] bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 border border-sky-400/20 group-hover:scale-110 group-hover:bg-sky-500/30 group-hover:text-sky-300 transition-all duration-200">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="10"/>
-                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-                  </svg>
-                </div>
-                <h3 class="text-xl font-bold text-white leading-snug">
-                  {{ service.title }}
-                </h3>
-              </div>
+        <div class="pointer-events-none absolute -right-8 -top-8 w-32 h-32 bg-sky-500/0 group-hover:bg-sky-500/15 rounded-full blur-2xl transition-colors duration-300"></div>
 
-              <!-- Descriptif -->
-              <p class="text-sm text-slate-300/90 leading-relaxed mb-6">
-                {{ service.short_desc }}
-              </p>
-            </div>
-
-            <!-- Lien En savoir plus avec flèche SVG glissante de 4px -->
-            <a href="{% url 'showcase:service_detail' slug=service.slug %}" class="inline-flex items-center gap-2 text-sm font-bold text-sky-400 hover:text-sky-300 transition-colors pt-2 border-t border-slate-800 group/link">
-              <span>En savoir plus</span>
-              <svg class="w-4 h-4 transition-transform duration-200 group-hover/link:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
-              </svg>
-            </a>
+        <div class="relative z-10">
+          <!-- Photographie corporate de service -->
+          <div class="w-full h-44 rounded-xl overflow-hidden mb-6 relative bg-slate-100 group-hover:bg-slate-800 border border-slate-200/80 group-hover:border-slate-700/60 shadow-inner transition-colors duration-300">
+            <img src="{% if service.image_url %}{{ service.image_url }}{% else %}{% static 'img/services/' %}{{ service.image }}{% endif %}"
+                 alt="{{ service.title }}"
+                 class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/40 group-hover:from-slate-950/75 via-transparent to-transparent pointer-events-none transition-colors duration-300"></div>
           </div>
 
-        {% else %}
-          <!-- CARTES STANDARD BLANCHES -->
-          <div class="fade-up-init bg-base-100 rounded-2xl p-7 flex flex-col justify-between border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-primary/40 hover:-translate-y-1 transition-all duration-300 group"
-               data-animate="fade-up"
-               style="transition-delay: calc({{ forloop.counter0 }} * 80ms);">
-            
-            <div>
-              <!-- Photographie corporate de service (Haute définition WebP avec zoom fluide) -->
-              <div class="w-full h-44 rounded-xl overflow-hidden mb-6 relative bg-slate-100 border border-slate-200/80 shadow-inner">
-                <img src="{% if service.image_url %}{{ service.image_url }}{% else %}{% static 'img/services/' %}{{ service.image }}{% endif %}" 
-                     alt="{{ service.title }}" 
-                     class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500">
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent pointer-events-none"></div>
-              </div>
-
-              <!-- En-tête avec Icône Badge 48x48 rounded-12px (couleur & rebond doux au survol) & Titre -->
-              <div class="flex items-center gap-3.5 mb-4">
-                <div class="w-12 h-12 rounded-[12px] bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/15 group-hover:scale-110 group-hover:bg-primary group-hover:text-white transition-all duration-200">
-                  {% if service.icon == 'server' %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
-                      <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
-                      <line x1="6" x2="6.01" y1="6" y2="6"/>
-                      <line x1="6" x2="6.01" y1="18" y2="18"/>
-                    </svg>
-                  {% elif service.icon == 'shield-check' or service.icon == 'shield' %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/>
-                    </svg>
-                  {% elif service.icon == 'file-search' or service.icon == 'check' %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                      <polyline points="14 2 14 8 20 8"/>
-                      <circle cx="11.5" cy="14.5" r="2.5"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m13.3 16.3 1.7 1.7"/>
-                    </svg>
-                  {% elif service.icon == 'headset' %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 16v2a4 4 0 0 1-4 4h-5"/>
-                    </svg>
-                  {% elif service.icon == 'barchart-3' or service.icon == 'barchart' %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M18 17V9"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 17V5"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 17v-3"/>
-                    </svg>
-                  {% elif service.icon == 'code-2' or service.icon == 'smartphone' %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m18 16 4-4-4-4"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m6 8-4 4 4 4"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m14.5 4-5 16"/>
-                    </svg>
-                  {% elif service.icon == 'globe' %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="10"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M2 12h20"/>
-                    </svg>
-                  {% elif service.icon == 'cpu' %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <rect width="16" height="16" x="4" y="4" rx="2"/>
-                      <rect width="6" height="6" x="9" y="9" rx="1"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>
-                    </svg>
-                  {% else %}
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="10"/>
-                      <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-                    </svg>
-                  {% endif %}
-                </div>
-                <h3 class="text-xl font-bold text-slate-900 leading-snug group-hover:text-primary transition-colors">
-                  {{ service.title }}
-                </h3>
-              </div>
-
-              <!-- Descriptif -->
-              <p class="text-sm text-slate-600 leading-relaxed mb-6">
-                {{ service.short_desc }}
-              </p>
+          <!-- En-tête avec Icône Badge & Titre -->
+          <div class="flex items-center gap-3.5 mb-4">
+            <div class="w-12 h-12 rounded-[12px] bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/15 group-hover:scale-110 group-hover:bg-sky-500/20 group-hover:text-sky-300 group-hover:border-sky-400/30 transition-all duration-200">
+              {% if service.icon == 'compass' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                </svg>
+              {% elif service.icon == 'server' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <rect width="20" height="8" x="2" y="2" rx="2" ry="2"/>
+                  <rect width="20" height="8" x="2" y="14" rx="2" ry="2"/>
+                  <line x1="6" x2="6.01" y1="6" y2="6"/>
+                  <line x1="6" x2="6.01" y1="18" y2="18"/>
+                </svg>
+              {% elif service.icon == 'shield-check' or service.icon == 'shield' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/>
+                </svg>
+              {% elif service.icon == 'file-search' or service.icon == 'check' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <circle cx="11.5" cy="14.5" r="2.5"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m13.3 16.3 1.7 1.7"/>
+                </svg>
+              {% elif service.icon == 'headset' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 16v2a4 4 0 0 1-4 4h-5"/>
+                </svg>
+              {% elif service.icon == 'barchart-3' or service.icon == 'barchart' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M18 17V9"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 17V5"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 17v-3"/>
+                </svg>
+              {% elif service.icon == 'code-2' or service.icon == 'smartphone' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m18 16 4-4-4-4"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m6 8-4 4 4 4"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m14.5 4-5 16"/>
+                </svg>
+              {% elif service.icon == 'globe' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2 12h20"/>
+                </svg>
+              {% elif service.icon == 'cpu' %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <rect width="16" height="16" x="4" y="4" rx="2"/>
+                  <rect width="6" height="6" x="9" y="9" rx="1"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>
+                </svg>
+              {% else %}
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                </svg>
+              {% endif %}
             </div>
-
-            <!-- Lien En savoir plus avec flèche SVG glissante de 4px -->
-            <a href="{% url 'showcase:service_detail' slug=service.slug %}" class="inline-flex items-center gap-2 text-sm font-bold text-primary group-hover:text-primary/80 transition-colors pt-2 border-t border-slate-100 group/link">
-              <span>En savoir plus</span>
-              <svg class="w-4 h-4 transition-transform duration-200 group-hover/link:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
-              </svg>
-            </a>
+            <h3 class="text-xl font-bold text-slate-900 group-hover:text-white leading-snug transition-colors duration-200">
+              {{ service.title }}
+            </h3>
           </div>
-        {% endif %}
+
+          <!-- Descriptif -->
+          <p class="text-sm text-slate-600 group-hover:text-slate-300/90 leading-relaxed mb-6 transition-colors duration-200">
+            {{ service.short_desc }}
+          </p>
+        </div>
+
+        <!-- Lien En savoir plus avec flèche SVG glissante -->
+        <div class="relative z-10 inline-flex items-center gap-2 text-sm font-bold text-primary group-hover:text-sky-400 transition-colors pt-3 border-t border-slate-100 group-hover:border-slate-800/90">
+          <span>En savoir plus</span>
+          <svg class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+          </svg>
+        </div>
+      </a>
       {% endfor %}
     </div>
 

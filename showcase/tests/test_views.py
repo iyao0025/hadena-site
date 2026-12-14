@@ -56,6 +56,41 @@ class ShowcaseViewsTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Des Services IT")
         self.assertContains(response, "de Bout en Bout")
+        # Pagination (6 par page sur 9 services statiques)
+        self.assertEqual(len(response.context["services"]), 6)
+        self.assertTrue(response.context["is_paginated"])
+
+        # AJAX filtre + devis rapide modal POST
+        ajax_res = self.client.get(
+            reverse("showcase:services"),
+            {"famille": "conseil_audit"},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(ajax_res.status_code, 200)
+        self.assertContains(ajax_res, "Management &amp; Gouvernance IT")
+
+        quote_res = self.client.post(
+            reverse("showcase:quick_quote"),
+            {
+                "full_name": "Jean Kouadio",
+                "company": "DTS CI",
+                "email": "jean.kouadio@dts.ci",
+                "phone": "+225 07 12 34 56 78",
+                "service": "gouvernance",
+                "message": "Audit et schéma directeur IT sur 2027.",
+                "consent_gdpr": True,
+                "website": "",
+            },
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(quote_res.status_code, 200)
+        self.assertTrue(quote_res.json()["ok"])
+
+    def test_about_page_no_signature_and_dynamic_hours(self):
+        response = self.client.get(reverse("showcase:about"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Signature Aurore Agnero")
+        self.assertContains(response, "08h30 - 17h30")
 
     def test_service_detail_page(self):
         response = self.client.get(reverse("showcase:service_detail", kwargs={"slug": "management-gouvernance-it"}))

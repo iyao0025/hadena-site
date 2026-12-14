@@ -86,6 +86,12 @@
         </div>
         {% endfor %}
       </div>
+
+      {% if page_obj.has_other_pages %}
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        {% include "dashboard/_pagination.html" with page_obj=page_obj %}
+      </div>
+      {% endif %}
     </div>
   </div>
 </div>

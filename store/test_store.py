@@ -85,6 +85,16 @@ class StoreModuleTests(TestCase):
         self.assertContains(res_search, "Serveur Dell PowerEdge R350")
         self.assertNotContains(res_search, "Firewall FortiGate 60F")
 
+        # Filtre AJAX sans rechargement de page + présence données modal Détails
+        res_ajax = self.client.get(
+            reverse("showcase:products"),
+            {"categorie": "reseaux-securite"},
+            headers={"x-requested-with": "XMLHttpRequest"},
+        )
+        self.assertEqual(res_ajax.status_code, 200)
+        self.assertContains(res_ajax, "Firewall FortiGate 60F")
+        self.assertContains(res_ajax, "openProductDetailModal")
+
     def test_products_pagination_and_view_all(self):
         # Créer 13 produits supplémentaires (total = 16 produits actifs)
         for i in range(1, 14):

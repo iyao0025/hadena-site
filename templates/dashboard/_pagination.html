@@ -1,0 +1,26 @@
+{% if page_obj and page_obj.has_other_pages %}
+<div class="px-5 py-3.5 border-t border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
+  <span class="text-slate-500 font-medium">
+    Page <strong class="text-slate-900">{{ page_obj.number }}</strong> sur <strong class="text-slate-900">{{ page_obj.paginator.num_pages }}</strong>
+    ({{ page_obj.paginator.count }} élément{{ page_obj.paginator.count|pluralize }})
+  </span>
+  <div class="flex flex-wrap items-center gap-1.5">
+    {% if page_obj.has_previous %}
+      <a href="?{% if query_params %}{{ query_params }}&{% endif %}{{ param_name|default:'page' }}={{ page_obj.previous_page_number }}"
+         class="btn btn-xs h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border-0 font-bold">&larr; Précédent</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <span class="btn btn-xs h-8 px-3 rounded-lg btn-primary text-white font-bold">{{ num }}</span>
+      {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+        <a href="?{% if query_params %}{{ query_params }}&{% endif %}{{ param_name|default:'page' }}={{ num }}"
+           class="btn btn-xs h-8 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold">{{ num }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <a href="?{% if query_params %}{{ query_params }}&{% endif %}{{ param_name|default:'page' }}={{ page_obj.next_page_number }}"
+         class="btn btn-xs h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border-0 font-bold">Suivant &rarr;</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}

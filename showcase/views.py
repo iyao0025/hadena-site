@@ -470,42 +470,123 @@ class AboutView(View):
 
 
 class ServicesView(View):
-    """Page catalogue complet des services IT."""
+    """Page catalogue complet des services IT avec filtrage par pôle, pagination et devis rapide."""
+
+    SERVICES_PER_PAGE = 6
 
     def get(self, request):
-        services = _get_dynamic_services()
+        from django.core.paginator import Paginator
+
+        all_services = _get_dynamic_services()
         families = [
-            {"id": "all", "label": "Toutes les expertises", "count": len(services)},
+            {"id": "all", "label": "Toutes les expertises", "count": len(all_services)},
             {
                 "id": "conseil_audit",
                 "label": "Conseil & Audit",
-                "count": sum(1 for s in services if (getattr(s, "family", None) or s.get("family")) == "conseil_audit"),
+                "count": sum(1 for s in all_services if (getattr(s, "family", None) or s.get("family")) == "conseil_audit"),
             },
             {
                 "id": "infrastructure_securite",
                 "label": "Infrastructures & Sécurité",
-                "count": sum(1 for s in services if (getattr(s, "family", None) or s.get("family")) == "infrastructure_securite"),
+                "count": sum(1 for s in all_services if (getattr(s, "family", None) or s.get("family")) == "infrastructure_securite"),
             },
             {
                 "id": "data_dev",
                 "label": "Data & Développement",
-                "count": sum(1 for s in services if (getattr(s, "family", None) or s.get("family")) == "data_dev"),
+                "count": sum(1 for s in all_services if (getattr(s, "family", None) or s.get("family")) == "data_dev"),
             },
             {
                 "id": "solutions_sur_mesure",
                 "label": "Solutions d'Entreprise",
-                "count": sum(1 for s in services if (getattr(s, "family", None) or s.get("family")) == "solutions_sur_mesure"),
+                "count": sum(1 for s in all_services if (getattr(s, "family", None) or s.get("family")) == "solutions_sur_mesure"),
             },
         ]
+
+        selected_family = request.GET.get("famille", "all").strip() or "all"
+        if selected_family != "all":
+            filtered_services = [
+                s for s in all_services if (getattr(s, "family", None) or s.get("family")) == selected_family
+            ]
+        else:
+            filtered_services = list(all_services)
+
+        show_all = request.GET.get("voir", "").strip() == "tout"
+        page_obj = None
+        if show_all:
+            services_list = filtered_services
+        else:
+            paginator = Paginator(filtered_services, self.SERVICES_PER_PAGE)
+            page_obj = paginator.get_page(request.GET.get("page"))
+            services_list = list(page_obj.object_list)
+
         page_cms = _get_page_content("services")
         context = {
-            "services": services,
+            "all_services_count": len(all_services),
+            "filtered_count": len(filtered_services),
+            "services": services_list,
+            "page_obj": page_obj,
+            "show_all": show_all,
+            "is_paginated": bool(page_obj and page_obj.has_other_pages()),
+            "per_page": self.SERVICES_PER_PAGE,
+            "selected_family": selected_family,
             "service_families": families,
+            "quick_quote_form": ContactForm(),
             "page_cms": page_cms,
             "page_title": (page_cms.meta_title if page_cms and page_cms.meta_title else "Services IT & Expertises | Hadena Limited"),
             "meta_description": (page_cms.meta_description if page_cms and page_cms.meta_description else "Découvrez nos 9 expertises IT : gouvernance, réseaux, cybersécurité, audit, maintenance, BI et applications web/mobile."),
         }
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return render(request, "showcase/_services_list_partial.html", context)
         return render(request, "showcase/services.html", context)
+
+
+class QuickQuoteAjaxView(View):
+    """Traitement AJAX/HTTP du formulaire modal Demander un devis rapide depuis /services/."""
+
+    def post(self, request):
+        form = ContactForm(request.POST)
+        is_ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
+        if form.is_valid():
+            contact_msg = form.save(commit=False)
+            x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
+            if x_forwarded_for:
+                contact_msg.ip_address = x_forwarded_for.split(",")[0].strip()
+            else:
+                contact_msg.ip_address = request.META.get("REMOTE_ADDR")
+            contact_msg.save()
+            _record_quote_activity(request, contact_msg)
+
+            try:
+                subject = f"[Hadena Devis Rapide] {contact_msg.full_name} ({contact_msg.get_service_display()})"
+                body = (
+                    f"Demande de devis rapide reçue depuis la page Services :\n\n"
+                    f"Nom : {contact_msg.full_name}\n"
+                    f"Entreprise : {contact_msg.company or 'N/A'}\n"
+                    f"Email : {contact_msg.email}\n"
+                    f"Téléphone : {contact_msg.phone}\n"
+                    f"Service : {contact_msg.get_service_display()}\n\n"
+                    f"Message :\n{contact_msg.message}\n"
+                )
+                send_mail(
+                    subject,
+                    body,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [settings.CONTACT_RECIPIENT],
+                    fail_silently=False,
+                )
+            except Exception as exc:
+                logger.warning("Échec e-mail devis rapide: %s", exc)
+
+            msg_ok = "Merci ! Votre demande de devis a bien été transmise. Un expert Hadena vous contactera sous 48h ouvrées."
+            if is_ajax:
+                return JsonResponse({"ok": True, "message": msg_ok})
+            messages.success(request, msg_ok)
+            return redirect("showcase:services")
+
+        if is_ajax:
+            return JsonResponse({"ok": False, "errors": form.errors}, status=400)
+        messages.error(request, "Veuillez vérifier les champs obligatoires de votre demande de devis.")
+        return redirect("showcase:services")
 
 
 class ServiceDetailView(View):
@@ -723,6 +804,8 @@ class ProductsView(View):
             "page_title": "Matériels & Logiciels informatiques — Hadena Store | Hadena Limited",
             "meta_description": "Commandez en ligne vos ordinateurs professionnels, serveurs, équipements réseaux, onduleurs et licences Microsoft 365 à Abidjan.",
         }
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return render(request, "showcase/_products_catalog_partial.html", context)
         return render(request, "showcase/products.html", context)
 
 

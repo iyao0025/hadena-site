@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Services IT & Expertises | Hadena Limited{% endblock %}
+{% block title %}{{ page_title|default:"Services IT & Expertises | Hadena Limited" }}{% endblock %}
 {% block meta_description %}{{ meta_description }}{% endblock %}
 
 {% block extra_head %}
@@ -26,29 +26,6 @@
           "item": "{{ request.scheme }}://{{ request.get_host }}{% url 'showcase:services' %}"
         }
       ]
-    },
-    {
-      "@type": "ItemList",
-      "name": "Catalogue des Services IT & Expertises - Hadena Limited",
-      "description": "L'ensemble des expertises en conseil, infrastructures, cybersécurité, data et développement logiciel à Abidjan.",
-      "itemListElement": [
-        {% for s in services %}
-        {
-          "@type": "ListItem",
-          "position": {{ forloop.counter }},
-          "item": {
-            "@type": "Service",
-            "name": "{{ s.title }}",
-            "description": "{{ s.short_desc }}",
-            "provider": {
-              "@type": "Organization",
-              "name": "Hadena Limited"
-            },
-            "url": "{{ request.scheme }}://{{ request.get_host }}{% url 'showcase:service_detail' slug=s.slug %}"
-          }
-        }{% if not forloop.last %},{% endif %}
-        {% endfor %}
-      ]
     }
   ]
 }
@@ -61,228 +38,51 @@
   <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
     <span class="inline-block text-xs font-bold tracking-widest uppercase text-sky-300 bg-sky-500/20 px-3.5 py-1.5 rounded-full mb-4 border border-sky-400/30">
-      Nos expertises & solutions
+      Nos expertises &amp; solutions
     </span>
     <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight font-heading mb-6 leading-tight">
       Des Services IT <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-sky-200 to-amber-200">de Bout en Bout</span>
     </h1>
-    <p class="text-base sm:text-lg lg:text-xl text-slate-200 max-w-2xl mx-auto leading-relaxed">
+    <p class="text-base sm:text-lg lg:text-xl text-slate-200 max-w-2xl mx-auto leading-relaxed mb-7">
       De l'élaboration de votre schéma directeur informatique à la maintenance continue de vos infrastructures et applications en Côte d'Ivoire.
     </p>
+    <button type="button" onclick="window.openQuickQuoteModal('gouvernance', 'Demande de devis rapide')"
+            class="btn h-12 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold border-0 shadow-lg cursor-pointer inline-flex items-center gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+      <span>Demander un devis rapide</span>
+    </button>
   </div>
 </section>
 
-<!-- BARRE DE FILTRES PAR FAMILLE (STICKY) -->
+<!-- BARRE DE FILTRES PAR FAMILLE (SCROLL HORIZONTAL AVEC SCROLLBAR MASQUÉ) -->
 <nav id="services-filter-nav" aria-label="Filtrer les expertises" class="sticky top-16 sm:top-20 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-sm py-3">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar text-xs font-bold">
-      <span class="text-slate-400 font-semibold uppercase tracking-wider text-[11px] hidden md:inline shrink-0 mr-1">
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap text-xs font-bold py-0.5">
+      <span class="text-slate-400 font-semibold uppercase tracking-wider text-[11px] shrink-0 mr-1">
         Filtrer par pôle :
       </span>
       {% for f in service_families %}
-      <button type="button"
-              class="service-filter-btn shrink-0 px-3.5 py-2 rounded-xl border transition-all duration-200 inline-flex items-center gap-1.5 {% if forloop.first %}bg-primary text-white border-primary shadow-sm shadow-primary/25{% else %}bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/80 hover:text-slate-900{% endif %}"
-              data-filter="{{ f.id }}">
+      <a href="?famille={{ f.id }}"
+         class="service-filter-btn shrink-0 px-3.5 py-2 rounded-xl border transition-all duration-200 inline-flex items-center gap-1.5 cursor-pointer {% if selected_family == f.id %}bg-primary text-white border-primary shadow-sm shadow-primary/25{% else %}bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/80 hover:text-slate-900{% endif %}"
+         data-filter="{{ f.id }}">
         <span>{{ f.label }}</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded-full {% if forloop.first %}bg-white/20 text-white{% else %}bg-slate-200/80 text-slate-500{% endif %}">
+        <span class="badge-count text-[10px] px-1.5 py-0.5 rounded-full {% if selected_family == f.id %}bg-white/20 text-white{% else %}bg-slate-200/80 text-slate-500{% endif %}">
           {{ f.count }}
         </span>
-      </button>
+      </a>
       {% endfor %}
     </div>
   </div>
 </nav>
 
-<!-- LISTE DES 9 SERVICES DÉTAILLÉS (GRILLE RICHE & CARTES IMMERSIVES) -->
+<!-- LISTE DES SERVICES DÉTAILLÉS + PAGINATION -->
 <section class="py-12 lg:py-20 bg-slate-50/50">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 lg:space-y-14 scroll-mt-36" id="services-container">
-    
-    {% for service in services %}
-    <article id="{{ service.slug_id|default:service.id }}"
-             class="service-card bg-white rounded-3xl p-6 sm:p-8 lg:p-10 border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-primary/40 transition-all duration-300 scroll-mt-36 group relative overflow-hidden"
-             data-family="{{ service.family }}">
-      
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-        
-        <!-- COLONNE 1 : VISUEL HD & BADGES TECHNOLOGIQUES (5 colonnes) -->
-        <div class="lg:col-span-5 flex flex-col gap-4">
-          <!-- Image du service avec zoom au survol -->
-          <div class="aspect-video sm:aspect-4/3 rounded-2xl overflow-hidden relative border border-slate-100 shadow-inner bg-slate-900 group-hover:shadow-md transition-shadow">
-            <img src="{% if service.image_url %}{{ service.image_url }}{% else %}{% static 'img/services/' %}{{ service.image }}{% endif %}"
-                 alt="{{ service.title }} - Hadena Limited"
-                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                 loading="lazy">
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent pointer-events-none"></div>
-            
-            <!-- Numéro d'expertise stylisé -->
-            <div class="absolute top-3.5 left-3.5 bg-slate-900/80 backdrop-blur-md text-white text-xs font-black px-3 py-1.5 rounded-xl border border-white/20 shadow-lg">
-              #0{{ forloop.counter }}
-            </div>
-
-            <!-- Badge Famille -->
-            <div class="absolute bottom-3.5 left-3.5 bg-primary/90 text-white text-[11px] font-bold px-3 py-1 rounded-lg backdrop-blur-sm shadow">
-              {{ service.family_label }}
-            </div>
-          </div>
-
-          <!-- Badges technologiques & compétences -->
-          {% if service.tech_badges %}
-          <div class="flex flex-wrap items-center gap-1.5 pt-1">
-            <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 mr-1">Technologies :</span>
-            {% for badge in service.tech_badges %}
-            <span class="text-[11px] font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200/70">
-              {{ badge }}
-            </span>
-            {% endfor %}
-          </div>
-          {% endif %}
-        </div>
-
-        <!-- COLONNE 2 : CONTENU, LIVRABLES & ACTIONS (7 colonnes) -->
-        <div class="lg:col-span-7 flex flex-col justify-between">
-          
-          <div>
-            <!-- En-tête : Icône vectorielle Lucide dédiée + Numérotation -->
-            <div class="flex items-center gap-3.5 mb-3.5">
-              <div class="w-12 h-12 rounded-[12px] bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20 transition-transform duration-300 group-hover:scale-110">
-                {% if service.icon == 'compass' %}
-                  <!-- Lucide Compass (Gouvernance) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="10"/>
-                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-                  </svg>
-                {% elif service.icon == 'server' %}
-                  <!-- Lucide Server (Systèmes & Réseaux) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <rect x="2" y="2" width="20" height="8" rx="2" ry="2"/>
-                    <rect x="2" y="14" width="20" height="8" rx="2" ry="2"/>
-                    <line x1="6" y1="6" x2="6.01" y2="6"/>
-                    <line x1="6" y1="18" x2="6.01" y2="18"/>
-                  </svg>
-                {% elif service.icon == 'shield-check' %}
-                  <!-- Lucide ShieldCheck (Sécurité) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4"/>
-                  </svg>
-                {% elif service.icon == 'file-search' %}
-                  <!-- Lucide ClipboardCheck / Search (Audit) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-                    <rect x="9" y="3" width="6" height="4" rx="1"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 14 2 2 4-4"/>
-                  </svg>
-                {% elif service.icon == 'headset' %}
-                  <!-- Lucide Headset (Service Desk) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 16v2a4 4 0 0 1-4 4h-5"/>
-                  </svg>
-                {% elif service.icon == 'barchart-3' %}
-                  <!-- Lucide BarChart3 (Data & BI) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <line x1="18" y1="20" x2="18" y2="10"/>
-                    <line x1="12" y1="20" x2="12" y2="4"/>
-                    <line x1="6" y1="20" x2="6" y2="14"/>
-                    <line x1="2" y1="20" x2="22" y2="20"/>
-                  </svg>
-                {% elif service.icon == 'code-2' %}
-                  <!-- Lucide Code2 (Applications Web & Mobile) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <polyline points="16 18 22 12 16 6"/>
-                    <polyline points="8 6 2 12 8 18"/>
-                  </svg>
-                {% elif service.icon == 'globe' %}
-                  <!-- Lucide Globe (Agence Web) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="2" y1="12" x2="22" y2="12"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                  </svg>
-                {% else %}
-                  <!-- Lucide Sliders / CPU (Solutions sur mesure) -->
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-                    <rect x="4" y="4" width="16" height="16" rx="2"/>
-                    <rect x="9" y="9" width="6" height="6"/>
-                    <line x1="9" y1="1" x2="9" y2="4"/>
-                    <line x1="15" y1="1" x2="15" y2="4"/>
-                    <line x1="9" y1="20" x2="9" y2="23"/>
-                    <line x1="15" y1="20" x2="15" y2="23"/>
-                    <line x1="20" y1="9" x2="23" y2="9"/>
-                    <line x1="20" y1="15" x2="23" y2="15"/>
-                    <line x1="1" y1="9" x2="4" y2="9"/>
-                    <line x1="1" y1="15" x2="4" y2="15"/>
-                  </svg>
-                {% endif %}
-              </div>
-              <div>
-                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 font-heading">
-                  {{ service.title }}
-                </h2>
-                <p class="text-xs text-slate-500 font-medium">Pôle {{ service.family_label }}</p>
-              </div>
-            </div>
-
-            <!-- Description complète et claire -->
-            <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-5">
-              {{ service.full_desc }}
-            </p>
-
-            <!-- Boîte Livrables : "Ce que nous prenons en charge" -->
-            <div class="bg-slate-50/90 rounded-2xl p-5 sm:p-6 border border-slate-200/80 mb-6">
-              <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 mb-3.5 flex items-center gap-2">
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
-                </svg>
-                <span>Ce que nous prenons en charge concrètement :</span>
-              </h3>
-              
-              <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-slate-700">
-                {% for item in service.deliverables %}
-                <li class="flex items-start gap-2.5">
-                  <span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
-                    </svg>
-                  </span>
-                  <span class="leading-snug">{{ item }}</span>
-                </li>
-                {% endfor %}
-              </ul>
-            </div>
-          </div>
-
-          <!-- Actions & CTA contextualisés -->
-          <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <a href="{% url 'showcase:service_detail' slug=service.slug %}"
-               class="btn btn-primary btn-sm rounded-xl px-5 text-white inline-flex items-center gap-2 group/btn shadow-sm hover:shadow-md transition-all"
-               aria-label="{{ service.action_label }}">
-              <span>{{ service.action_label }}</span>
-              <svg class="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
-              </svg>
-            </a>
-
-            <a href="{% url 'showcase:home' %}?service={{ service.id }}#devis-section"
-               class="btn btn-ghost btn-sm text-slate-600 hover:text-primary hover:bg-sky-50 rounded-xl px-4 transition-colors text-xs font-bold inline-flex items-center gap-1.5"
-               aria-label="Demander un devis pour {{ service.title }}">
-              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
-              </svg>
-              <span>Demander un devis rapide</span>
-            </a>
-          </div>
-
-        </div>
-
-      </div>
-    </article>
-    {% endfor %}
-
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" id="services-list-wrapper">
+    {% include "showcase/_services_list_partial.html" %}
   </div>
 </section>
 
-<!-- BANDEAU DE RÉASSURANCE CLIENT & ENGAGEMENTS -->
+<!-- BANDEAU DE RÉASSURANCE CLIENT -->
 <section class="py-12 bg-white border-y border-slate-200">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="text-center max-w-2xl mx-auto mb-8">
@@ -291,50 +91,33 @@
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <!-- Garantie 1 : Réactivité 48h -->
       <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-4">
         <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-          </svg>
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         </div>
         <div>
-          <h3 class="font-bold text-slate-900 text-sm mb-1">Devis & Diagnostic sous 48h</h3>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Une analyse préliminaire rapide et un devis clair et détaillé pour évaluer vos projets sans perte de temps.
-          </p>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">Devis &amp; Diagnostic sous 48h</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Une analyse préliminaire rapide et un devis clair et détaillé pour évaluer vos projets sans perte de temps.</p>
         </div>
       </div>
 
-      <!-- Garantie 2 : Équipes certifiées à Abidjan -->
       <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-4">
         <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
-          </svg>
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
         </div>
         <div>
-          <h3 class="font-bold text-slate-900 text-sm mb-1">Ancrage & Disponibilité Locale</h3>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Ingénieurs basés à Cocody Washington, joignables directement et prêts à intervenir sur site en région abidjanaise.
-          </p>
+          <h3 class="font-bold text-slate-900 text-sm mb-1">Ancrage &amp; Disponibilité Locale</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">Ingénieurs basés à {{ CONTACT_ADDRESS }}, joignables directement ({{ BUSINESS_HOURS }}).</p>
         </div>
       </div>
 
-      <!-- Garantie 3 : SLA & Contrat de support -->
       <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-4">
         <div class="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
-          </svg>
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
         </div>
         <div>
           <h3 class="font-bold text-slate-900 text-sm mb-1">Accords de Niveau de Service (SLA)</h3>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Des engagements stricts sur les délais d'intervention et de résolution avec astreinte sur contrat cadre.
-          </p>
+          <p class="text-xs text-slate-600 leading-relaxed">Des engagements stricts sur les délais d'intervention et de résolution avec astreinte sur contrat cadre.</p>
         </div>
       </div>
     </div>
@@ -344,83 +127,246 @@
 <!-- CTA FINAL BANNER -->
 {% include "partials/_cta_banner.html" %}
 
-<!-- SCRIPT DE FILTRAGE INTERACTIF PAR FAMILLE -->
+<!-- MODAL DEVIS RAPIDE (OUVERTURE DIRECTE SANS REDIRECTION) -->
+<div id="quick-quote-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="quick-quote-modal-title">
+  <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+    <div class="bg-[#0B1A3B] text-white px-6 py-5 flex items-center justify-between gap-4">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-widest text-sky-300 block">Devis Express Hadena</span>
+        <h3 id="quick-quote-modal-title" class="text-lg font-extrabold font-heading">Demander un devis rapide</h3>
+      </div>
+      <button type="button" onclick="window.closeQuickQuoteModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer" aria-label="Fermer la fenêtre">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="p-6 sm:p-7">
+      <div id="quick-quote-feedback" class="hidden mb-4 p-4 rounded-2xl text-xs font-bold border"></div>
+
+      <form id="quick-quote-form" method="post" action="{% url 'showcase:quick_quote' %}" class="space-y-4">
+        {% csrf_token %}
+        <div class="hidden" aria-hidden="true">{{ quick_quote_form.website }}</div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nom complet *</label>
+            {{ quick_quote_form.full_name }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Entreprise</label>
+            {{ quick_quote_form.company }}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">E-mail professionnel *</label>
+            {{ quick_quote_form.email }}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Téléphone *</label>
+            {{ quick_quote_form.phone }}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Service concerné *</label>
+          {{ quick_quote_form.service }}
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Description du besoin *</label>
+          {{ quick_quote_form.message }}
+        </div>
+
+        <label class="flex items-start gap-2.5 text-xs text-slate-500 cursor-pointer">
+          {{ quick_quote_form.consent_gdpr }}
+          <span>J'accepte le traitement de mes données selon la <a href="{% url 'showcase:privacy' %}" target="_blank" class="text-primary underline">Politique de confidentialité</a>.</span>
+        </label>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button type="button" onclick="window.closeQuickQuoteModal()" class="btn btn-sm h-11 px-4 rounded-xl bg-slate-100 border-0 text-slate-700 font-bold cursor-pointer">Annuler</button>
+          <button type="submit" id="quick-quote-submit" class="btn btn-sm h-11 px-6 rounded-xl btn-primary text-white font-bold cursor-pointer">Envoyer ma demande</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
+  (function () {
+    const wrapper = document.getElementById('services-list-wrapper');
     const filterButtons = document.querySelectorAll('.service-filter-btn');
-    const serviceCards = document.querySelectorAll('.service-card');
+
+    function updateFilterButtons(activeFamily) {
+      filterButtons.forEach(b => {
+        const isActive = b.dataset.filter === activeFamily;
+        b.className = 'service-filter-btn shrink-0 px-3.5 py-2 rounded-xl border transition-all duration-200 inline-flex items-center gap-1.5 cursor-pointer ' +
+          (isActive ? 'bg-primary text-white border-primary shadow-sm shadow-primary/25' : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/80 hover:text-slate-900');
+        const badge = b.querySelector('.badge-count');
+        if (badge) {
+          badge.className = 'badge-count text-[10px] px-1.5 py-0.5 rounded-full ' +
+            (isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-500');
+        }
+      });
+    }
+
+    function loadServicesUrl(url, scrollToTop) {
+      if (!wrapper) return;
+      wrapper.style.opacity = '0.55';
+      fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(r => r.text())
+        .then(html => {
+          wrapper.innerHTML = html;
+          wrapper.style.opacity = '1';
+          window.history.replaceState({}, '', url);
+          bindPaginationLinks();
+
+    // Si arrivée avec un hash (#data_bi, #sur_mesure...) absent de la page 1, charger tout puis scroller
+    if (window.location.hash) {
+      const targetId = window.location.hash;
+      const existingTarget = document.querySelector(targetId);
+      if (existingTarget) {
+        setTimeout(() => existingTarget.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+      } else if (wrapper) {
+        const allUrl = new URL(window.location.href);
+        allUrl.searchParams.set('voir', 'tout');
+        fetch(allUrl.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(r => r.text())
+          .then(html => {
+            wrapper.innerHTML = html;
+            bindPaginationLinks();
+            const found = document.querySelector(targetId);
+            if (found) found.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+      }
+    }
+          if (scrollToTop) {
+            const nav = document.getElementById('services-filter-nav');
+            const y = nav ? (nav.getBoundingClientRect().top + window.pageYOffset - 88) : 0;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+          }
+        })
+        .catch(() => { wrapper.style.opacity = '1'; window.location.href = url; });
+    }
+
+    function bindPaginationLinks() {
+      if (!wrapper) return;
+      wrapper.querySelectorAll('.service-page-link').forEach(link => {
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          loadServicesUrl(this.href, true);
+        });
+      });
+    }
 
     filterButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const filter = btn.getAttribute('data-filter');
-
-        // Mettre à jour l'apparence des boutons de filtre
-        filterButtons.forEach(b => {
-          b.classList.remove('bg-primary', 'text-white', 'border-primary', 'shadow-sm', 'shadow-primary/25');
-          b.classList.add('bg-slate-100', 'text-slate-600', 'border-slate-200');
-          const badge = b.querySelector('span:last-child');
-          if (badge) {
-            badge.classList.remove('bg-white/20', 'text-white');
-            badge.classList.add('bg-slate-200/80', 'text-slate-500');
-          }
-        });
-
-        btn.classList.remove('bg-slate-100', 'text-slate-600', 'border-slate-200');
-        btn.classList.add('bg-primary', 'text-white', 'border-primary', 'shadow-sm', 'shadow-primary/25');
-        const activeBadge = btn.querySelector('span:last-child');
-        if (activeBadge) {
-          activeBadge.classList.remove('bg-slate-200/80', 'text-slate-500');
-          activeBadge.classList.add('bg-white/20', 'text-white');
-        }
-
-        // Filtrer les cartes
-        serviceCards.forEach(card => {
-          const cardFamily = card.getAttribute('data-family');
-          if (filter === 'all' || cardFamily === filter) {
-            card.classList.remove('hidden');
-          } else {
-            card.classList.add('hidden');
-          }
-        });
-
-        // Recalculer la position et remonter toujours au début de la grille sous les barres sticky
-        const servicesContainer = document.getElementById('services-container');
-        const filterNav = document.getElementById('services-filter-nav');
-        const header = document.getElementById('main-header');
-        if (servicesContainer) {
-          const headerHeight = header ? header.offsetHeight : 80;
-          const filterNavHeight = filterNav ? filterNav.offsetHeight : 52;
-          const totalStickyOffset = headerHeight + filterNavHeight + 20;
-          
-          const containerTop = servicesContainer.getBoundingClientRect().top + window.pageYOffset;
-          const targetY = containerTop - totalStickyOffset;
-          
-          if (window.pageYOffset > targetY) {
-            window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
-          }
-        }
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        const fam = this.dataset.filter || 'all';
+        updateFilterButtons(fam);
+        const url = new URL(window.location.href);
+        url.searchParams.set('famille', fam);
+        url.searchParams.delete('page');
+        url.searchParams.delete('voir');
+        loadServicesUrl(url.toString(), true);
       });
     });
 
-    // Gestion du scroll vers ancre spécifique depuis une autre page
+    bindPaginationLinks();
+
+    // Si arrivée avec un hash (#data_bi, #sur_mesure...) absent de la page 1, charger tout puis scroller
     if (window.location.hash) {
-      const targetCard = document.querySelector(window.location.hash);
-      if (targetCard) {
-        // S'assurer que le filtre affiche la carte
-        const targetFamily = targetCard.getAttribute('data-family');
-        const familyBtn = document.querySelector(`.service-filter-btn[data-filter="${targetFamily}"]`);
-        if (familyBtn) {
-          familyBtn.click();
-        }
-        setTimeout(() => {
-          const header = document.getElementById('main-header');
-          const filterNav = document.getElementById('services-filter-nav');
-          const totalStickyOffset = (header ? header.offsetHeight : 80) + (filterNav ? filterNav.offsetHeight : 52) + 20;
-          const targetY = targetCard.getBoundingClientRect().top + window.pageYOffset - totalStickyOffset;
-          window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
-        }, 200);
+      const targetId = window.location.hash;
+      const existingTarget = document.querySelector(targetId);
+      if (existingTarget) {
+        setTimeout(() => existingTarget.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+      } else if (wrapper) {
+        const allUrl = new URL(window.location.href);
+        allUrl.searchParams.set('voir', 'tout');
+        fetch(allUrl.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(r => r.text())
+          .then(html => {
+            wrapper.innerHTML = html;
+            bindPaginationLinks();
+            const found = document.querySelector(targetId);
+            if (found) found.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
       }
     }
-  });
+
+    // Modal Devis Rapide
+    const modal = document.getElementById('quick-quote-modal');
+    const form = document.getElementById('quick-quote-form');
+    const feedback = document.getElementById('quick-quote-feedback');
+    const titleEl = document.getElementById('quick-quote-modal-title');
+    const submitBtn = document.getElementById('quick-quote-submit');
+
+    window.openQuickQuoteModal = function (serviceId, serviceLabel) {
+      if (!modal) return;
+      if (feedback) {
+        feedback.classList.add('hidden');
+        feedback.textContent = '';
+      }
+      if (form) {
+        form.classList.remove('hidden');
+        const sel = form.querySelector('select[name="service"]');
+        if (sel && serviceId) {
+          const opt = Array.from(sel.options).find(o => o.value === serviceId);
+          if (opt) sel.value = serviceId;
+        }
+      }
+      if (titleEl && serviceLabel) {
+        titleEl.textContent = serviceLabel === 'Demande de devis rapide' ? serviceLabel : 'Devis rapide : ' + serviceLabel;
+      }
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    };
+
+    window.closeQuickQuoteModal = function () {
+      if (!modal) return;
+      modal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    };
+
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) window.closeQuickQuoteModal();
+      });
+    }
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (submitBtn) submitBtn.disabled = true;
+        const formData = new FormData(form);
+        fetch(form.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: formData,
+        })
+          .then(async res => ({ status: res.status, data: await res.json() }))
+          .then(({ status, data }) => {
+            if (submitBtn) submitBtn.disabled = false;
+            if (data.ok) {
+              feedback.className = 'mb-4 p-4 rounded-2xl text-xs font-bold border bg-emerald-50 text-emerald-800 border-emerald-200';
+              feedback.textContent = data.message;
+              feedback.classList.remove('hidden');
+              form.reset();
+              form.classList.add('hidden');
+            } else {
+              const firstErr = Object.values(data.errors || {})[0];
+              feedback.className = 'mb-4 p-4 rounded-2xl text-xs font-bold border bg-rose-50 text-rose-800 border-rose-200';
+              feedback.textContent = Array.isArray(firstErr) ? firstErr[0] : 'Veuillez vérifier les champs obligatoires.';
+              feedback.classList.remove('hidden');
+            }
+          })
+          .catch(() => {
+            if (submitBtn) submitBtn.disabled = false;
+            form.submit();
+          });
+      });
+    }
+  })();
 </script>
 {% endblock %}

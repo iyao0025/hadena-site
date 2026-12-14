@@ -127,7 +127,7 @@ class SiteConfiguration(models.Model):
     )
     business_hours = models.CharField(
         max_length=120,
-        default="Lun - Ven : 8h00 - 18h00",
+        default="Lun - Ven : 08h30 - 17h30",
         verbose_name="Horaires d'ouverture",
     )
     facebook_url = models.URLField(
@@ -407,6 +407,26 @@ class ActivityLog(models.Model):
             action=action[:200],
             target_label=target_label[:200],
         )
+
+
+class DashboardNotificationRead(models.Model):
+    """Mémorise les notifications lues par chaque administrateur du Dashboard."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="read_dashboard_notifications",
+    )
+    notif_key = models.CharField(max_length=80, db_index=True)
+    read_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "notif_key")
+        verbose_name = "Notification lue"
+        verbose_name_plural = "Notifications lues"
+
+    def __str__(self):
+        return f"{self.user_id}:{self.notif_key}"
 
 
 class TrainingModule(models.Model):
